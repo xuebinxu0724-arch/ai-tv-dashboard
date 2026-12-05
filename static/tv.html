@@ -5,465 +5,482 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI 信息大屏 · 小米电视</title>
   <style>
-    :root {
-      --bg: #0c0e12;
-      --surface: #13161c;
-      --surface-alt: #1a1f27;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --text: #f3f5f8;
-      --text-secondary: #98a2b3;
-      --text-muted: #667085;
-      --amber: #e5a93b;
-      --amber-soft: rgba(229, 169, 59, 0.14);
-      --emerald: #34b38a;
-      --emerald-soft: rgba(52, 179, 138, 0.14);
-      --blue: #5ca4f2;
-      --blue-soft: rgba(92, 164, 242, 0.14);
-      --danger: #e2645a;
-      --danger-soft: rgba(226, 100, 90, 0.14);
-      --radius: 16px;
-      --radius-sm: 10px;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       width: 100%;
       height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
-      -webkit-font-smoothing: antialiased;
+      background-color: #0c0e12;
+      color: #f3f5f8;
+      font-family: "PingFang SC", "Noto Sans CJK SC", "Droid Sans Fallback", sans-serif;
       overflow: hidden;
     }
 
     .app {
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      height: 100vh;
-      padding: 24px 32px 20px;
-      gap: 20px;
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: 20px 28px 16px;
     }
 
     /* Top bar */
     .topbar {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: center;
       align-items: center;
+      -webkit-justify-content: space-between;
       justify-content: space-between;
-      gap: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
     }
 
     .brand {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: baseline;
       align-items: baseline;
-      gap: 14px;
     }
 
     .brand-title {
       font-size: 24px;
       font-weight: 700;
-      letter-spacing: 0.02em;
-      color: var(--text);
+      color: #f3f5f8;
+      margin-right: 12px;
     }
 
     .brand-sub {
-      font-size: 15px;
-      color: var(--text-secondary);
-      letter-spacing: 0.06em;
+      font-size: 13px;
+      color: #98a2b3;
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
 
     .mode-tabs {
+      display: -webkit-flex;
       display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface);
-      padding: 5px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+      background-color: #13161c;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 4px;
     }
 
     .mode-tab {
-      appearance: none;
       border: 0;
       background: transparent;
-      color: var(--text-secondary);
-      font-size: 16px;
-      font-weight: 600;
-      padding: 8px 18px;
-      border-radius: 8px;
+      color: #98a2b3;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 7px;
       cursor: pointer;
-      transition: background 0.18s ease, color 0.18s ease;
+      margin-right: 4px;
     }
+
+    .mode-tab:last-child { margin-right: 0; }
 
     .mode-tab.active {
-      background: var(--surface-alt);
-      color: var(--amber);
-    }
-
-    .mode-tab:focus {
-      outline: 2px solid var(--amber);
-      outline-offset: 2px;
+      background-color: #1e242e;
+      color: #e5a93b;
     }
 
     .clock-group {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: baseline;
       align-items: baseline;
-      gap: 16px;
       text-align: right;
     }
 
     .clock-date {
-      font-size: 16px;
-      color: var(--text-secondary);
+      font-size: 15px;
+      color: #98a2b3;
+      margin-right: 14px;
     }
 
     .clock-time {
-      font-size: 30px;
+      font-size: 28px;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+      color: #f3f5f8;
     }
 
-    /* Main content layouts */
+    /* Main stage */
     .stage {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex: 1;
+      flex: 1;
       min-height: 0;
-      display: grid;
-      gap: 20px;
+      overflow: hidden;
     }
 
-    .stage.mode-overview {
-      grid-template-columns: 1.32fr 1fr;
-      grid-template-rows: 1fr;
-    }
-
-    .stage.mode-news {
-      grid-template-columns: 1fr;
-    }
-
-    .stage.mode-chat {
-      grid-template-columns: 1fr;
+    .left-col {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      width: 57%;
+      margin-right: 18px;
+      min-height: 0;
     }
 
     .right-col {
+      display: -webkit-flex;
+      display: flex;
+      -webkit-flex-direction: column;
+      flex-direction: column;
+      -webkit-flex: 1;
+      flex: 1;
       min-height: 0;
-      display: grid;
-      grid-template-rows: 0.92fr 1.08fr;
-      gap: 20px;
+    }
+
+    .stage.mode-news .left-col {
+      width: 100%;
+      margin-right: 0;
+    }
+
+    .stage.mode-news .right-col {
+      display: none;
+    }
+
+    .stage.mode-chat .left-col {
+      display: none;
+    }
+
+    .stage.mode-chat #tasksPanel {
+      display: none;
     }
 
     .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px 26px;
+      background-color: #13161c;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 18px 22px;
+      display: -webkit-flex;
       display: flex;
+      -webkit-flex-direction: column;
       flex-direction: column;
       min-height: 0;
       overflow: hidden;
     }
 
-    .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 16px;
-      flex-shrink: 0;
+    #newsPanel {
+      -webkit-flex: 1;
+      flex: 1;
     }
 
-    .panel-title-wrap {
+    #tasksPanel {
+      -webkit-flex: 0.92;
+      flex: 0.92;
+      margin-bottom: 16px;
+    }
+
+    #chatPanel {
+      -webkit-flex: 1.08;
+      flex: 1.08;
+    }
+
+    .panel-header {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: center;
       align-items: center;
-      gap: 12px;
-      min-width: 0;
+      -webkit-justify-content: space-between;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
     }
 
     .panel-label {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 1px;
       text-transform: uppercase;
-      color: var(--amber);
+      color: #e5a93b;
+      margin-right: 10px;
     }
 
     .panel-title {
-      font-size: 21px;
+      font-size: 20px;
       font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: #f3f5f8;
+      display: inline;
     }
 
     .panel-meta {
-      font-size: 14px;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
+      font-size: 13px;
+      color: #98a2b3;
     }
 
-    /* News panel */
+    /* News subtabs */
     .news-subtabs {
+      display: -webkit-flex;
       display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-      flex-shrink: 0;
+      -webkit-flex-wrap: wrap;
       flex-wrap: wrap;
+      margin-bottom: 14px;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
     }
 
     .subtab {
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-secondary);
-      padding: 6px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background-color: transparent;
+      color: #98a2b3;
+      padding: 5px 13px;
       border-radius: 8px;
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
+      margin-right: 8px;
+      margin-bottom: 4px;
     }
 
     .subtab.active {
-      background: var(--amber-soft);
-      border-color: rgba(229, 169, 59, 0.32);
-      color: var(--amber);
+      background-color: rgba(229, 169, 59, 0.16);
+      border-color: rgba(229, 169, 59, 0.45);
+      color: #e5a93b;
     }
 
     .headline-box {
-      background: var(--surface-alt);
-      border-radius: var(--radius-sm);
-      padding: 16px 20px;
-      margin-bottom: 16px;
-      border-left: 3px solid var(--amber);
+      background-color: #1a1f27;
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      border-left: 4px solid #e5a93b;
+      -webkit-flex-shrink: 0;
       flex-shrink: 0;
     }
 
     .headline-kicker {
-      font-size: 13px;
-      color: var(--amber);
+      font-size: 12px;
       font-weight: 700;
-      letter-spacing: 0.06em;
-      margin-bottom: 6px;
+      color: #e5a93b;
+      margin-bottom: 4px;
     }
 
     .headline-text {
-      font-size: 24px;
+      font-size: 21px;
       font-weight: 700;
       line-height: 1.35;
-      color: var(--text);
+      color: #f3f5f8;
     }
 
     .news-list {
       list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
       overflow-y: auto;
-      padding-right: 4px;
+      -webkit-flex: 1;
       flex: 1;
     }
 
     .news-item {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: flex-start;
       align-items: flex-start;
-      gap: 14px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 19px;
-      line-height: 1.55;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 18px;
+      line-height: 1.5;
       color: #e6eaf0;
     }
 
     .news-item:last-child {
       border-bottom: 0;
+      margin-bottom: 0;
       padding-bottom: 0;
     }
 
     .news-num {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
-      color: var(--amber);
-      background: var(--amber-soft);
-      min-width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin-top: 3px;
-      font-variant-numeric: tabular-nums;
+      color: #e5a93b;
+      background-color: rgba(229, 169, 59, 0.15);
+      width: 26px;
+      height: 26px;
+      line-height: 26px;
+      text-align: center;
+      border-radius: 6px;
+      margin-right: 12px;
+      margin-top: 2px;
+      -webkit-flex-shrink: 0;
       flex-shrink: 0;
     }
 
     .news-tag {
       font-size: 13px;
       font-weight: 700;
-      color: var(--blue);
-      background: var(--blue-soft);
-      padding: 3px 10px;
+      color: #5ca4f2;
+      background-color: rgba(92, 164, 242, 0.15);
+      padding: 3px 9px;
       border-radius: 6px;
-      margin-top: 4px;
+      margin-right: 12px;
+      margin-top: 2px;
       white-space: nowrap;
+      -webkit-flex-shrink: 0;
       flex-shrink: 0;
     }
 
     .insight-card {
-      font-size: 21px;
-      line-height: 1.75;
+      font-size: 20px;
+      line-height: 1.7;
       color: #e6eaf0;
-      background: var(--surface-alt);
-      padding: 22px 24px;
-      border-radius: var(--radius-sm);
+      background-color: #1a1f27;
+      padding: 18px 20px;
+      border-radius: 10px;
+      overflow-y: auto;
+      -webkit-flex: 1;
+      flex: 1;
     }
 
-    /* Fullscreen news typography boost */
-    .mode-news .headline-text { font-size: 30px; }
-    .mode-news .news-item { font-size: 23px; line-height: 1.65; }
+    .mode-news .headline-text { font-size: 26px; }
+    .mode-news .news-item { font-size: 21px; line-height: 1.6; }
 
-    /* Tasks panel */
+    /* Tasks */
     .task-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
       overflow-y: auto;
+      -webkit-flex: 1;
       flex: 1;
     }
 
     .task-row {
-      background: var(--surface-alt);
-      border-radius: var(--radius-sm);
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      background-color: #1a1f27;
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
     }
 
+    .task-row:last-child { margin-bottom: 0; }
+
     .task-top {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: center;
       align-items: center;
+      -webkit-justify-content: space-between;
       justify-content: space-between;
-      gap: 12px;
+      margin-bottom: 7px;
     }
 
     .task-title {
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      color: #f3f5f8;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      margin-right: 10px;
     }
 
     .task-pct {
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
+      white-space: nowrap;
     }
 
-    .task-pct.done { color: var(--emerald); }
-    .task-pct.running { color: var(--amber); }
-    .task-pct.queued { color: var(--text-secondary); }
-    .task-pct.error { color: var(--danger); }
+    .task-pct.done { color: #34b38a; }
+    .task-pct.running { color: #e5a93b; }
+    .task-pct.queued { color: #98a2b3; }
+    .task-pct.error { color: #e2645a; }
 
     .bar-track {
       height: 6px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 99px;
+      background-color: rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
       overflow: hidden;
+      margin-bottom: 7px;
     }
 
-    .bar-fill {
-      height: 100%;
-      border-radius: 99px;
-      transition: width 0.35s ease;
-    }
-
-    .bar-fill.done { background: var(--emerald); }
-    .bar-fill.running { background: var(--amber); }
-    .bar-fill.queued { background: var(--text-muted); }
-    .bar-fill.error { background: var(--danger); }
+    .bar-fill { height: 100%; border-radius: 6px; }
+    .bar-fill.done { background-color: #34b38a; }
+    .bar-fill.running { background-color: #e5a93b; }
+    .bar-fill.queued { background-color: #667085; }
+    .bar-fill.error { background-color: #e2645a; }
 
     .task-detail {
+      display: -webkit-flex;
       display: flex;
+      -webkit-justify-content: space-between;
       justify-content: space-between;
-      gap: 12px;
-      font-size: 14px;
-      color: var(--text-secondary);
+      font-size: 13px;
+      color: #98a2b3;
     }
 
-    /* Chat panel */
+    /* Chat */
     .chat-feed {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
       overflow-y: auto;
+      -webkit-flex: 1;
       flex: 1;
-      padding-right: 4px;
     }
 
     .msg {
-      padding: 14px 18px;
-      border-radius: var(--radius-sm);
-      background: var(--surface-alt);
-      border-left: 3px solid var(--blue);
+      padding: 12px 15px;
+      border-radius: 10px;
+      background-color: #1a1f27;
+      border-left: 4px solid #5ca4f2;
+      margin-bottom: 10px;
     }
 
+    .msg:last-child { margin-bottom: 0; }
+
     .msg.user {
-      background: rgba(255, 255, 255, 0.04);
-      border-left-color: var(--amber);
+      background-color: rgba(255, 255, 255, 0.05);
+      border-left-color: #e5a93b;
     }
 
     .msg-head {
+      display: -webkit-flex;
       display: flex;
-      align-items: center;
+      -webkit-justify-content: space-between;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       font-size: 13px;
-      color: var(--text-secondary);
+      color: #98a2b3;
     }
 
-    .msg-sender {
-      font-weight: 700;
-      color: var(--blue);
-    }
-
-    .msg.user .msg-sender {
-      color: var(--amber);
-    }
+    .msg-sender { font-weight: 700; color: #5ca4f2; }
+    .msg.user .msg-sender { color: #e5a93b; }
 
     .msg-body {
-      font-size: 17px;
-      line-height: 1.6;
-      color: var(--text);
+      font-size: 16px;
+      line-height: 1.55;
+      color: #f3f5f8;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
     .mode-chat .msg-body {
-      font-size: 23px;
-      line-height: 1.7;
+      font-size: 22px;
+      line-height: 1.65;
     }
 
     /* Footer */
     .footer {
+      display: -webkit-flex;
       display: flex;
+      -webkit-align-items: center;
       align-items: center;
+      -webkit-justify-content: space-between;
       justify-content: space-between;
-      gap: 16px;
       padding-top: 12px;
-      border-top: 1px solid var(--border);
-      font-size: 14px;
-      color: var(--text-secondary);
-    }
-
-    .status-group {
-      display: flex;
-      align-items: center;
-      gap: 18px;
+      margin-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 13px;
+      color: #98a2b3;
+      -webkit-flex-shrink: 0;
+      flex-shrink: 0;
     }
 
     .dot {
@@ -471,345 +488,354 @@
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--emerald);
+      background-color: #34b38a;
       margin-right: 8px;
     }
 
-    .dot.offline { background: var(--danger); }
+    .dot.offline { background-color: #e2645a; }
 
     .remote-hint {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--text);
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      padding: 5px 12px;
-      border-radius: 8px;
+      font-family: monospace;
+      color: #f3f5f8;
+      background-color: #13161c;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 10px;
+      border-radius: 7px;
+      margin-left: 6px;
     }
 
     .hidden { display: none !important; }
-
-    /* Scrollbar subtlety */
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 99px; }
-
-    @media (max-width: 1024px) {
-      .app { padding: 16px; overflow-y: auto; height: auto; min-height: 100vh; }
-      html, body { overflow: auto; }
-      .stage.mode-overview { grid-template-columns: 1fr; }
-      .right-col { grid-template-rows: auto auto; }
-    }
   </style>
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
+    <div class="topbar">
       <div class="brand">
         <span class="brand-title">AI 信息大屏</span>
         <span class="brand-sub">Living Room Display</span>
       </div>
 
-      <nav class="mode-tabs" aria-label="大屏模式切换">
+      <div class="mode-tabs">
         <button class="mode-tab active" data-mode="overview">1 总览</button>
         <button class="mode-tab" data-mode="news">2 简报</button>
         <button class="mode-tab" data-mode="chat">3 对话</button>
-      </nav>
+      </div>
 
       <div class="clock-group">
         <div class="clock-date" id="clockDate">--</div>
         <div class="clock-time" id="clockTime">--:--:--</div>
       </div>
-    </header>
+    </div>
 
-    <main class="stage mode-overview" id="stage">
-      <!-- 左侧：每日简报 -->
-      <section class="panel" id="newsPanel">
-        <div class="panel-header">
-          <div class="panel-title-wrap">
-            <span class="panel-label">DAILY BRIEFING</span>
-            <h1 class="panel-title" id="newsTitle">马斯克 & 黄仁勋 每日动态</h1>
-          </div>
-          <span class="panel-meta" id="newsDateMeta">--</span>
-        </div>
-
-        <div class="news-subtabs" id="newsSubtabs">
-          <button class="subtab active" data-tab="highlights">核心要点</button>
-          <button class="subtab" data-tab="musk">马斯克动态</button>
-          <button class="subtab" data-tab="jensen">黄仁勋动态</button>
-          <button class="subtab" data-tab="insight">关联观察</button>
-        </div>
-
-        <div class="headline-box">
-          <div class="headline-kicker">今日头条信号</div>
-          <div class="headline-text" id="newsHeadline">正在同步最新简报...</div>
-        </div>
-
-        <ul class="news-list" id="newsList"></ul>
-        <div class="insight-card hidden" id="insightCard"></div>
-      </section>
-
-      <!-- 右侧：任务进度 + AI 对话 -->
-      <div class="right-col" id="rightCol">
-        <section class="panel" id="tasksPanel">
+    <div class="stage mode-overview" id="stage">
+      <div class="left-col">
+        <div class="panel" id="newsPanel">
           <div class="panel-header">
-            <div class="panel-title-wrap">
-              <span class="panel-label">AUTOMATION</span>
-              <h2 class="panel-title">任务进度</h2>
+            <div>
+              <span class="panel-label">DAILY BRIEFING</span>
+              <span class="panel-title" id="newsTitle">马斯克 &amp; 黄仁勋 每日动态</span>
             </div>
-            <span class="panel-meta" id="taskSummary">0 项进行中</span>
+            <span class="panel-meta" id="newsDateMeta">--</span>
+          </div>
+
+          <div class="news-subtabs" id="newsSubtabs">
+            <button class="subtab active" data-tab="highlights">核心要点</button>
+            <button class="subtab" data-tab="musk">马斯克动态</button>
+            <button class="subtab" data-tab="jensen">黄仁勋动态</button>
+            <button class="subtab" data-tab="insight">关联观察</button>
+          </div>
+
+          <div class="headline-box">
+            <div class="headline-kicker">今日头条信号</div>
+            <div class="headline-text" id="newsHeadline">正在同步最新简报...</div>
+          </div>
+
+          <ul class="news-list" id="newsList"></ul>
+          <div class="insight-card hidden" id="insightCard"></div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="panel" id="tasksPanel">
+          <div class="panel-header">
+            <div>
+              <span class="panel-label">AUTOMATION</span>
+              <span class="panel-title">任务进度</span>
+            </div>
+            <span class="panel-meta" id="taskSummary">加载中</span>
           </div>
           <div class="task-list" id="taskList"></div>
-        </section>
+        </div>
 
-        <section class="panel" id="chatPanel">
+        <div class="panel" id="chatPanel">
           <div class="panel-header">
-            <div class="panel-title-wrap">
+            <div>
               <span class="panel-label">AI STREAM</span>
-              <h2 class="panel-title">AI 对话与推送</h2>
+              <span class="panel-title">AI 对话与推送</span>
             </div>
             <span class="panel-meta" id="aiStatusMeta">待机</span>
           </div>
           <div class="chat-feed" id="chatFeed"></div>
-        </section>
+        </div>
       </div>
-    </main>
+    </div>
 
-    <footer class="footer">
-      <div class="status-group">
-        <span><i class="dot" id="connDot"></i><span id="connText">实时同步中</span></span>
-        <span>遥控器快捷键：1/2/3 切模式 · 左右键切简报</span>
+    <div class="footer">
+      <div>
+        <span class="dot" id="connDot"></span>
+        <span id="connText">实时同步中</span>
+        <span style="margin-left: 14px;">快捷键：1/2/3 切模式 · 左右键切简报</span>
       </div>
       <div>
-        手机 / Mac 遥控端：<span class="remote-hint" id="remoteUrl">http://localhost:8765/remote</span>
+        手机遥控端：<span class="remote-hint" id="remoteUrl">http://192.168.0.115:8765/remote</span>
       </div>
-    </footer>
+    </div>
   </div>
 
   <script>
-    let currentState = null;
-    let activeNewsTab = 'highlights';
-    let autoRotateTimer = null;
-    const NEWS_TABS = ['highlights', 'musk', 'jensen', 'insight'];
+    (function () {
+      var currentState = null;
+      var activeNewsTab = 'highlights';
+      var NEWS_TABS = ['highlights', 'musk', 'jensen', 'insight'];
+      var lastMsgCount = -1;
 
-    function updateClock() {
-      const now = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      const week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()];
-      document.getElementById('clockDate').textContent =
-        `${now.getFullYear()}年${pad(now.getMonth() + 1)}月${pad(now.getDate())}日 ${week}`;
-      document.getElementById('clockTime').textContent =
-        `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-    }
-    updateClock();
-    setInterval(updateClock, 1000);
-
-    function esc(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    function applyMode(mode) {
-      const stage = document.getElementById('stage');
-      const newsPanel = document.getElementById('newsPanel');
-      const rightCol = document.getElementById('rightCol');
-      const tasksPanel = document.getElementById('tasksPanel');
-      const chatPanel = document.getElementById('chatPanel');
-
-      stage.className = `stage mode-${mode}`;
-      document.querySelectorAll('.mode-tab').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.mode === mode);
-      });
-
-      if (mode === 'overview') {
-        newsPanel.classList.remove('hidden');
-        rightCol.classList.remove('hidden');
-        tasksPanel.classList.remove('hidden');
-        chatPanel.classList.remove('hidden');
-        rightCol.style.gridTemplateRows = '0.92fr 1.08fr';
-      } else if (mode === 'news') {
-        newsPanel.classList.remove('hidden');
-        rightCol.classList.add('hidden');
-      } else if (mode === 'chat') {
-        newsPanel.classList.add('hidden');
-        rightCol.classList.remove('hidden');
-        tasksPanel.classList.add('hidden');
-        chatPanel.classList.remove('hidden');
-        rightCol.style.gridTemplateRows = '1fr';
-      }
-    }
-
-    function renderNews(news) {
-      if (!news) return;
-      document.getElementById('newsTitle').textContent = '马斯克 & 黄仁勋 每日动态';
-      document.getElementById('newsDateMeta').textContent =
-        `${news.date || ''} · ${news.item_count || '自动同步'}`;
-      document.getElementById('newsHeadline').textContent =
-        news.short_title || news.title || '每日科技动态简报';
-
-      document.querySelectorAll('.subtab').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === activeNewsTab);
-      });
-
-      const listEl = document.getElementById('newsList');
-      const insightEl = document.getElementById('insightCard');
-
-      if (activeNewsTab === 'insight') {
-        listEl.classList.add('hidden');
-        insightEl.classList.remove('hidden');
-        insightEl.textContent = news.insight || '暂无今日关联观察内容。';
-        return;
+      function pad(n) {
+        return n < 10 ? '0' + n : String(n);
       }
 
-      listEl.classList.remove('hidden');
-      insightEl.classList.add('hidden');
-
-      if (activeNewsTab === 'highlights') {
-        const items = news.highlights || [];
-        listEl.innerHTML = items.map((text, idx) => `
-          <li class="news-item">
-            <span class="news-num">${idx + 1}</span>
-            <span>${esc(text)}</span>
-          </li>
-        `).join('') || '<li class="news-item">暂无核心要点</li>';
-      } else {
-        const items = news[activeNewsTab] || [];
-        listEl.innerHTML = items.map(it => `
-          <li class="news-item">
-            <span class="news-tag">${esc(it.tag)}</span>
-            <span>${esc(it.text)}</span>
-          </li>
-        `).join('') || '<li class="news-item">暂无该分类资讯</li>';
+      function updateClock() {
+        var now = new Date();
+        var weeks = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        document.getElementById('clockDate').textContent =
+          now.getFullYear() + '年' + pad(now.getMonth() + 1) + '月' + pad(now.getDate()) + '日 ' + weeks[now.getDay()];
+        document.getElementById('clockTime').textContent =
+          pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
       }
-    }
+      updateClock();
+      setInterval(updateClock, 1000);
 
-    function renderTasks(tasks) {
-      const list = tasks || [];
-      const runningCount = list.filter(t => t.status === 'running').length;
-      const doneCount = list.filter(t => t.status === 'done').length;
-      document.getElementById('taskSummary').textContent =
-        runningCount > 0 ? `${runningCount} 项进行中 · ${doneCount} 项完成` : `全部 ${doneCount} 项就绪`;
-
-      const statusLabel = { done: '已完成', running: '进行中', queued: '等待中', error: '异常' };
-      document.getElementById('taskList').innerHTML = list.map(t => `
-        <div class="task-row">
-          <div class="task-top">
-            <span class="task-title">${esc(t.title)}</span>
-            <span class="task-pct ${esc(t.status)}">${statusLabel[t.status] || t.status} ${t.progress}%</span>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill ${esc(t.status)}" style="width: ${Math.max(0, Math.min(100, t.progress))}%"></div>
-          </div>
-          <div class="task-detail">
-            <span>${esc(t.detail || '')}</span>
-            <span>${esc(t.updated_at || '')}</span>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderMessages(messages, serverInfo) {
-      const feed = document.getElementById('chatFeed');
-      const aiReady = serverInfo && serverInfo.ai_ready;
-      document.getElementById('aiStatusMeta').textContent = aiReady ? '大模型已连接' : '局域网推送模式';
-
-      feed.innerHTML = (messages || []).map(m => `
-        <article class="msg ${m.role === 'user' ? 'user' : 'assistant'}">
-          <div class="msg-head">
-            <span class="msg-sender">${esc(m.sender || (m.role === 'user' ? '我' : 'AI'))}</span>
-            <span>${esc(m.time || '')}</span>
-          </div>
-          <div class="msg-body">${esc(m.content)}</div>
-        </article>
-      `).join('');
-      feed.scrollTop = feed.scrollHeight;
-    }
-
-    function renderAll(state) {
-      currentState = state;
-      applyMode(state.mode || 'overview');
-      renderNews(state.news);
-      renderTasks(state.tasks);
-      renderMessages(state.messages, state.server);
-      if (state.server && state.server.remote_url) {
-        document.getElementById('remoteUrl').textContent = state.server.remote_url;
+      function esc(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
       }
-    }
 
-    async function switchMode(mode) {
-      applyMode(mode);
-      try {
-        await fetch('/api/mode', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mode })
-        });
-      } catch {}
-    }
-
-    document.querySelectorAll('.mode-tab').forEach(btn => {
-      btn.addEventListener('click', () => switchMode(btn.dataset.mode));
-    });
-
-    document.querySelectorAll('.subtab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeNewsTab = btn.dataset.tab;
-        if (currentState) renderNews(currentState.news);
-      });
-    });
-
-    // 支持小米电视遥控器方向键 & 数字键切换
-    window.addEventListener('keydown', e => {
-      if (e.key === '1') switchMode('overview');
-      else if (e.key === '2') switchMode('news');
-      else if (e.key === '3') switchMode('chat');
-      else if (e.key === 'ArrowRight') {
-        const idx = (NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length;
-        activeNewsTab = NEWS_TABS[idx];
-        if (currentState) renderNews(currentState.news);
-      } else if (e.key === 'ArrowLeft') {
-        const idx = (NEWS_TABS.indexOf(activeNewsTab) - 1 + NEWS_TABS.length) % NEWS_TABS.length;
-        activeNewsTab = NEWS_TABS[idx];
-        if (currentState) renderNews(currentState.news);
+      function applyMode(mode) {
+        var stage = document.getElementById('stage');
+        stage.className = 'stage mode-' + mode;
+        var btns = document.querySelectorAll('.mode-tab');
+        for (var i = 0; i < btns.length; i++) {
+          var isActive = btns[i].getAttribute('data-mode') === mode;
+          btns[i].className = 'mode-tab' + (isActive ? ' active' : '');
+        }
       }
-    });
 
-    // 每 45 秒自动轮播简报子标签
-    function startAutoRotate() {
-      clearInterval(autoRotateTimer);
-      autoRotateTimer = setInterval(() => {
-        if (!currentState || currentState.mode === 'chat') return;
-        const idx = (NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length;
-        activeNewsTab = NEWS_TABS[idx];
-        renderNews(currentState.news);
-      }, 45000);
-    }
-    startAutoRotate();
+      function renderNews(news) {
+        if (!news) return;
+        document.getElementById('newsDateMeta').textContent =
+          (news.date || '') + ' · ' + (news.item_count || '自动同步');
+        document.getElementById('newsHeadline').textContent =
+          news.short_title || news.title || '每日科技动态简报';
 
-    // 建立 SSE 实时连接
-    function connectSSE() {
-      const dot = document.getElementById('connDot');
-      const text = document.getElementById('connText');
-      const es = new EventSource('/api/events');
+        var tabs = document.querySelectorAll('.subtab');
+        for (var i = 0; i < tabs.length; i++) {
+          var active = tabs[i].getAttribute('data-tab') === activeNewsTab;
+          tabs[i].className = 'subtab' + (active ? ' active' : '');
+        }
 
-      es.addEventListener('state', ev => {
-        dot.classList.remove('offline');
-        text.textContent = '实时同步中';
-        try {
-          renderAll(JSON.parse(ev.data));
-        } catch (err) {
-          console.error(err);
+        var listEl = document.getElementById('newsList');
+        var insightEl = document.getElementById('insightCard');
+
+        if (activeNewsTab === 'insight') {
+          listEl.className = 'news-list hidden';
+          insightEl.className = 'insight-card';
+          insightEl.textContent = news.insight || '暂无今日关联观察内容。';
+          return;
+        }
+
+        listEl.className = 'news-list';
+        insightEl.className = 'insight-card hidden';
+
+        var html = '';
+        if (activeNewsTab === 'highlights') {
+          var items = news.highlights || [];
+          for (var j = 0; j < items.length; j++) {
+            html += '<li class="news-item"><span class="news-num">' + (j + 1) + '</span><span>' + esc(items[j]) + '</span></li>';
+          }
+        } else {
+          var list = news[activeNewsTab] || [];
+          for (var k = 0; k < list.length; k++) {
+            html += '<li class="news-item"><span class="news-tag">' + esc(list[k].tag) + '</span><span>' + esc(list[k].text) + '</span></li>';
+          }
+        }
+        listEl.innerHTML = html || '<li class="news-item">暂无该栏目内容</li>';
+      }
+
+      function renderTasks(tasks) {
+        var list = tasks || [];
+        var runningCount = 0;
+        var doneCount = 0;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i].status === 'running') runningCount++;
+          if (list[i].status === 'done') doneCount++;
+        }
+        document.getElementById('taskSummary').textContent =
+          runningCount > 0 ? (runningCount + ' 项进行中 · ' + doneCount + ' 项完成') : ('全部 ' + doneCount + ' 项就绪');
+
+        var labels = { done: '已完成', running: '进行中', queued: '等待中', error: '异常' };
+        var html = '';
+        for (var j = 0; j < list.length; j++) {
+          var t = list[j];
+          var pct = Math.max(0, Math.min(100, Number(t.progress) || 0));
+          var st = t.status || 'running';
+          html +=
+            '<div class="task-row">' +
+              '<div class="task-top">' +
+                '<span class="task-title">' + esc(t.title) + '</span>' +
+                '<span class="task-pct ' + esc(st) + '">' + (labels[st] || st) + ' ' + pct + '%</span>' +
+              '</div>' +
+              '<div class="bar-track"><div class="bar-fill ' + esc(st) + '" style="width:' + pct + '%"></div></div>' +
+              '<div class="task-detail"><span>' + esc(t.detail || '') + '</span><span>' + esc(t.updated_at || '') + '</span></div>' +
+            '</div>';
+        }
+        document.getElementById('taskList').innerHTML = html;
+      }
+
+      function renderMessages(messages, serverInfo) {
+        var feed = document.getElementById('chatFeed');
+        var list = messages || [];
+        document.getElementById('aiStatusMeta').textContent =
+          (serverInfo && serverInfo.ai_ready) ? '大模型已连接' : '局域网推送模式';
+
+        var html = '';
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i];
+          var cls = m.role === 'user' ? 'msg user' : 'msg';
+          html +=
+            '<div class="' + cls + '">' +
+              '<div class="msg-head"><span class="msg-sender">' + esc(m.sender || 'AI') + '</span><span>' + esc(m.time || '') + '</span></div>' +
+              '<div class="msg-body">' + esc(m.content) + '</div>' +
+            '</div>';
+        }
+        feed.innerHTML = html;
+        if (list.length !== lastMsgCount) {
+          lastMsgCount = list.length;
+          feed.scrollTop = feed.scrollHeight;
+        }
+      }
+
+      function renderAll(state) {
+        if (!state) return;
+        currentState = state;
+        applyMode(state.mode || 'overview');
+        renderNews(state.news);
+        renderTasks(state.tasks);
+        renderMessages(state.messages, state.server);
+        if (state.server && state.server.remote_url) {
+          document.getElementById('remoteUrl').textContent = state.server.remote_url;
+        }
+      }
+
+      function setConnected(ok) {
+        var dot = document.getElementById('connDot');
+        var txt = document.getElementById('connText');
+        dot.className = ok ? 'dot' : 'dot offline';
+        txt.textContent = ok ? '实时同步中' : '重新连接中...';
+      }
+
+      function fetchStateXHR() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', '/api/state?_=' + Date.now(), true);
+        xhr.onreadystatechange = function () {
+          if (xhr.readyState === 4) {
+            if (xhr.status === 200) {
+              try {
+                renderAll(JSON.parse(xhr.responseText));
+                setConnected(true);
+              } catch (e) {}
+            } else {
+              setConnected(false);
+            }
+          }
+        };
+        xhr.send();
+      }
+
+      function postJSON(url, obj) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.send(JSON.stringify(obj));
+      }
+
+      function switchMode(mode) {
+        applyMode(mode);
+        postJSON('/api/mode', { mode: mode });
+      }
+
+      var modeBtns = document.querySelectorAll('.mode-tab');
+      for (var i = 0; i < modeBtns.length; i++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            switchMode(btn.getAttribute('data-mode'));
+          });
+        })(modeBtns[i]);
+      }
+
+      var subBtns = document.querySelectorAll('.subtab');
+      for (var j = 0; j < subBtns.length; j++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            activeNewsTab = btn.getAttribute('data-tab');
+            if (currentState) renderNews(currentState.news);
+          });
+        })(subBtns[j]);
+      }
+
+      window.addEventListener('keydown', function (e) {
+        var key = e.key || '';
+        var code = e.keyCode || 0;
+        if (key === '1' || code === 49) switchMode('overview');
+        else if (key === '2' || code === 50) switchMode('news');
+        else if (key === '3' || code === 51) switchMode('chat');
+        else if (key === 'ArrowRight' || code === 39) {
+          var nextIdx = (NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length;
+          activeNewsTab = NEWS_TABS[nextIdx];
+          if (currentState) renderNews(currentState.news);
+        } else if (key === 'ArrowLeft' || code === 37) {
+          var prevIdx = (NEWS_TABS.indexOf(activeNewsTab) - 1 + NEWS_TABS.length) % NEWS_TABS.length;
+          activeNewsTab = NEWS_TABS[prevIdx];
+          if (currentState) renderNews(currentState.news);
         }
       });
 
-      es.onerror = () => {
-        dot.classList.add('offline');
-        text.textContent = '连接断开，自动重连中...';
-      };
-    }
+      setInterval(function () {
+        if (!currentState || currentState.mode === 'chat') return;
+        var nextIdx = (NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length;
+        activeNewsTab = NEWS_TABS[nextIdx];
+        renderNews(currentState.news);
+      }, 45000);
 
-    fetch('/api/state').then(r => r.json()).then(renderAll).catch(() => {});
-    connectSSE();
+      fetchStateXHR();
+
+      if (typeof EventSource !== 'undefined') {
+        try {
+          var es = new EventSource('/api/events');
+          es.addEventListener('state', function (ev) {
+            setConnected(true);
+            try { renderAll(JSON.parse(ev.data)); } catch (e) {}
+          });
+          es.onerror = function () {
+            setConnected(false);
+          };
+        } catch (e) {}
+      }
+
+      // 兼容老版安卓 WebView 兜底每 5 秒同步一次状态
+      setInterval(fetchStateXHR, 5000);
+    })();
   </script>
 </body>
 </html>
