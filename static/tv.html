@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
   <title>AI 信息大屏 · 小米电视</title>
   <style>
     * {
@@ -12,6 +12,11 @@
     }
 
     html, body {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       width: 100%;
       height: 100%;
       background-color: #0c0e12;
@@ -505,6 +510,46 @@
     }
 
     .hidden { display: none !important; }
+
+    @media (max-width: 1150px) {
+      .app { padding: 12px 16px 10px; }
+      .topbar { padding-bottom: 8px; margin-bottom: 10px; }
+      .brand-title { font-size: 16px; margin-right: 8px; }
+      .brand-sub { font-size: 10px; }
+      .mode-tab { font-size: 12px; padding: 4px 10px; }
+      .clock-date { font-size: 12px; margin-right: 10px; }
+      .clock-time { font-size: 18px; }
+      .left-col { width: 56%; margin-right: 12px; }
+      .panel { padding: 10px 14px; border-radius: 10px; }
+      #tasksPanel { margin-bottom: 10px; }
+      .panel-header { margin-bottom: 8px; }
+      .panel-label { font-size: 10px; margin-right: 6px; }
+      .panel-title { font-size: 14px; }
+      .panel-meta { font-size: 11px; }
+      .news-subtabs { margin-bottom: 8px; }
+      .subtab { font-size: 11px; padding: 3px 9px; margin-right: 6px; }
+      .headline-box { padding: 8px 10px; margin-bottom: 8px; }
+      .headline-kicker { font-size: 10px; }
+      .headline-text { font-size: 14px; }
+      .news-item { font-size: 12.5px; line-height: 1.45; padding-bottom: 7px; margin-bottom: 7px; }
+      .news-num { width: 20px; height: 20px; line-height: 20px; font-size: 11px; margin-right: 8px; }
+      .news-tag { font-size: 10px; padding: 2px 6px; margin-right: 8px; }
+      .insight-card { font-size: 13px; padding: 12px; }
+      .task-row { padding: 7px 10px; margin-bottom: 7px; }
+      .task-top { margin-bottom: 4px; }
+      .task-title { font-size: 12px; }
+      .task-pct { font-size: 11px; }
+      .bar-track { height: 5px; margin-bottom: 4px; }
+      .task-detail { font-size: 10.5px; }
+      .msg { padding: 8px 10px; margin-bottom: 7px; }
+      .msg-head { font-size: 10.5px; margin-bottom: 3px; }
+      .msg-body { font-size: 12px; line-height: 1.45; }
+      .mode-chat .msg-body { font-size: 15px; }
+      .mode-news .headline-text { font-size: 17px; }
+      .mode-news .news-item { font-size: 14px; }
+      .footer { font-size: 11px; padding-top: 8px; margin-top: 8px; }
+      .remote-hint { padding: 2px 7px; }
+    }
   </style>
 </head>
 <body>
@@ -726,10 +771,10 @@
         }
       }
 
-      var CLIENT_UI_VERSION = 3;
+      var CLIENT_UI_VERSION = 4;
 
       function applyDisplay(display) {
-        var scale = (display && Number(display.scale)) ? Number(display.scale) : 0.75;
+        var scale = (display && Number(display.scale)) ? Number(display.scale) : 1.0;
         if (scale < 0.5) scale = 0.5;
         if (scale > 1.3) scale = 1.3;
         var overscan = (display && Number(display.overscan)) ? Number(display.overscan) : 0;
@@ -738,8 +783,9 @@
 
         var app = document.querySelector('.app');
         if (!app) return;
-        var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-        var vh = window.innerHeight || document.documentElement.clientHeight || 720;
+        window.scrollTo(0, 0);
+        var vw = window.innerWidth || document.documentElement.clientWidth || 960;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 540;
         app.style.position = 'fixed';
         app.style.top = '0px';
         app.style.left = '0px';
@@ -749,7 +795,9 @@
         app.style.transform = 'scale(' + scale + ')';
         app.style.webkitTransformOrigin = '0 0';
         app.style.transformOrigin = '0 0';
-        app.style.padding = (20 + overscan) + 'px ' + (28 + overscan) + 'px ' + (16 + overscan) + 'px';
+        var basePadV = vw <= 1150 ? 12 : 20;
+        var basePadH = vw <= 1150 ? 16 : 28;
+        app.style.padding = (basePadV + overscan) + 'px ' + (basePadH + overscan) + 'px ' + (basePadV + overscan) + 'px';
 
         var txt = document.getElementById('connText');
         if (txt) {

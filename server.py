@@ -427,7 +427,7 @@ class DashboardStore:
                 }
             ],
             "display": {
-                "scale": 0.75,
+                "scale": 1.0,
                 "overscan": 0,
             },
             "banner": None,
@@ -461,7 +461,7 @@ class DashboardStore:
                 "port": PORT,
                 "tv_url": f"http://{self.lan_ip}:{PORT}",
                 "remote_url": f"http://{self.lan_ip}:{PORT}/remote",
-                "ui_version": 3,
+                "ui_version": 4,
                 "ai_ready": bool(
                     os.environ.get("GEMINI_API_KEY", "").strip()
                     or os.environ.get("OPENAI_API_KEY", "").strip()
