@@ -726,6 +726,8 @@
         }
       }
 
+      var CLIENT_UI_VERSION = 3;
+
       function applyDisplay(display) {
         var scale = (display && Number(display.scale)) ? Number(display.scale) : 0.75;
         if (scale < 0.5) scale = 0.5;
@@ -736,18 +738,37 @@
 
         var app = document.querySelector('.app');
         if (!app) return;
-        var inv = (100 / scale).toFixed(4) + '%';
-        app.style.width = inv;
-        app.style.height = inv;
+        var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 720;
+        app.style.position = 'fixed';
+        app.style.top = '0px';
+        app.style.left = '0px';
+        app.style.width = Math.round(vw / scale) + 'px';
+        app.style.height = Math.round(vh / scale) + 'px';
         app.style.webkitTransform = 'scale(' + scale + ')';
         app.style.transform = 'scale(' + scale + ')';
         app.style.webkitTransformOrigin = '0 0';
         app.style.transformOrigin = '0 0';
         app.style.padding = (20 + overscan) + 'px ' + (28 + overscan) + 'px ' + (16 + overscan) + 'px';
+
+        var txt = document.getElementById('connText');
+        if (txt) {
+          txt.textContent = '实时同步中 · 比例 ' + Math.round(scale * 100) + '%';
+        }
       }
+
+      window.addEventListener('resize', function () {
+        if (currentState && currentState.display) {
+          applyDisplay(currentState.display);
+        }
+      });
 
       function renderAll(state) {
         if (!state) return;
+        if (state.server && state.server.ui_version && state.server.ui_version > CLIENT_UI_VERSION) {
+          window.location.reload(true);
+          return;
+        }
         currentState = state;
         applyDisplay(state.display);
         applyMode(state.mode || 'overview');
@@ -763,7 +784,10 @@
         var dot = document.getElementById('connDot');
         var txt = document.getElementById('connText');
         dot.className = ok ? 'dot' : 'dot offline';
-        txt.textContent = ok ? '实时同步中' : '重新连接中...';
+        var pct = (currentState && currentState.display && currentState.display.scale)
+          ? Math.round(Number(currentState.display.scale) * 100)
+          : 75;
+        txt.textContent = ok ? ('实时同步中 · 比例 ' + pct + '%') : '重新连接中...';
       }
 
       function fetchStateXHR() {
@@ -854,8 +878,7 @@
         } catch (e) {}
       }
 
-      // 兼容老版安卓 WebView 兜底每 5 秒同步一次状态
-      setInterval(fetchStateXHR, 5000);
+      setInterval(fetchStateXHR, 2000);
     })();
   </script>
 </body>

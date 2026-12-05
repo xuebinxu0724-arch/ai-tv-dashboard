@@ -461,6 +461,7 @@ class DashboardStore:
                 "port": PORT,
                 "tv_url": f"http://{self.lan_ip}:{PORT}",
                 "remote_url": f"http://{self.lan_ip}:{PORT}/remote",
+                "ui_version": 3,
                 "ai_ready": bool(
                     os.environ.get("GEMINI_API_KEY", "").strip()
                     or os.environ.get("OPENAI_API_KEY", "").strip()
@@ -642,7 +643,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
         self.end_headers()
         self.wfile.write(body)
 
