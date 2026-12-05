@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 电视遥控端</title>
+  <style>
+    :root {
+      --bg: #0f1217;
+      --card: #171b22;
+      --card-alt: #1f252f;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5f8;
+      --muted: #98a2b3;
+      --amber: #e5a93b;
+      --emerald: #34b38a;
+      --blue: #5ca4f2;
+      --danger: #e2645a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      padding: 18px 16px 40px;
+      max-width: 640px;
+      margin: 0 auto;
+      line-height: 1.5;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 { font-size: 20px; font-weight: 700; }
+    .sub { font-size: 13px; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--card-alt);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: rgba(229, 169, 59, 0.16);
+      border-color: rgba(229, 169, 59, 0.5);
+      color: var(--amber);
+    }
+
+    button.primary {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #111317;
+    }
+
+    button.ghost {
+      background: transparent;
+      font-size: 13px;
+      padding: 6px 10px;
+      color: var(--muted);
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--amber);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+
+    .chip {
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 99px;
+      background: rgba(92, 164, 242, 0.12);
+      border: 1px solid rgba(92, 164, 242, 0.28);
+      color: var(--blue);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .actions button { flex: 1; }
+
+    .task-item {
+      background: var(--card-alt);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .task-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .task-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .task-controls input[type="range"] {
+      flex: 1;
+      accent-color: var(--amber);
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #232a36;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>AI 电视遥控端</h1>
+      <div class="sub" id="statusSub">连接大屏服务中...</div>
+    </div>
+    <button class="ghost" id="refreshNewsBtn">刷新简报</button>
+  </header>
+
+  <section class="card">
+    <div class="card-title">
+      <span>切换电视大屏模式</span>
+      <a href="/" style="color: var(--blue); font-size: 13px; text-decoration: none;">打开大屏预览 ↗</a>
+    </div>
+    <div class="btn-row">
+      <button data-mode="overview">总览大屏</button>
+      <button data-mode="news">全屏简报</button>
+      <button data-mode="chat">全屏对话</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
+      <span>向电视大屏发 AI 提问 / 播报</span>
+      <span id="aiBadge" style="font-size: 12px; color: var(--muted);">--</span>
+    </div>
+    <textarea id="promptInput" rows="3" placeholder="输入问题，AI 回答将实时呈现在小米电视上..."></textarea>
+    <div class="chips">
+      <button class="chip" data-q="用 3 句话总结今天英伟达和黄仁勋的核心风险与看点">总结英伟达今日看点</button>
+      <button class="chip" data-q="今天马斯克、特斯拉和 SpaceX 有哪些重点进展？">马斯克今日重点</button>
+      <button class="chip" data-q="帮我规划今晚 2 小时的高效工作清单">今晚工作清单</button>
+    </div>
+    <div class="actions">
+      <button class="primary" id="askAiBtn">发给 AI 并投到大屏</button>
+      <button id="pushNoteBtn">仅推送文字到电视</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title"><span>任务进度卡片管理</span></div>
+    <div id="tasksContainer"></div>
+    <div class="form-grid">
+      <input type="text" id="newTaskTitle" placeholder="新增任务标题（如：视频号晚间视频剪辑）" />
+      <input type="text" id="newTaskDetail" placeholder="一句话进度说明（可选）" />
+      <button class="primary" id="addTaskBtn">添加到电视大屏</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      const state = await res.json();
+      document.getElementById('statusSub').textContent =
+        `大屏地址：${state.server?.tv_url || location.origin}`;
+      document.getElementById('aiBadge').textContent =
+        state.server?.ai_ready ? 'AI 模型已就绪' : '未配 Key（简报/广播模式）';
+
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      const container = document.getElementById('tasksContainer');
+      container.innerHTML = (state.tasks || []).map(t => `
+        <div class="task-item">
+          <div class="task-head">
+            <span>${esc(t.title)}</span>
+            <button class="ghost" onclick="delTask('${esc(t.id)}')" style="color: var(--danger);">删除</button>
+          </div>
+          <div class="task-controls">
+            <input type="range" min="0" max="100" value="${t.progress}"
+              onchange="updateTaskProgress('${esc(t.id)}', '${esc(t.title)}', '${esc(t.detail)}', this.value)" />
+            <span style="min-width: 44px; text-align: right; font-variant-numeric: tabular-nums;">${t.progress}%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function updateTaskProgress(id, title, detail, val) {
+      const progress = Number(val);
+      const status = progress >= 100 ? 'done' : (progress === 0 ? 'queued' : 'running');
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, title, detail, progress, status })
+      });
+      showToast(`已更新进度：${progress}%`);
+      loadState();
+    }
+
+    async function delTask(id) {
+      await fetch(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      showToast('已从大屏移除任务');
+      loadState();
+    }
+
+    document.querySelectorAll('[data-mode]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await fetch('/api/mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: btn.dataset.mode })
+        });
+        showToast('已切换小米电视画面');
+        loadState();
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('promptInput').value = btn.dataset.q;
+      });
+    });
+
+    document.getElementById('askAiBtn').addEventListener('click', async () => {
+      const input = document.getElementById('promptInput');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+      const btn = document.getElementById('askAiBtn');
+      btn.disabled = true;
+      btn.textContent = 'AI 生成中...';
+      try {
+        await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, sender: '手机遥控' })
+        });
+        input.value = '';
+        showToast('AI 回复已推送到电视');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '发给 AI 并投到大屏';
+      }
+    });
+
+    document.getElementById('pushNoteBtn').addEventListener('click', async () => {
+      const input = document.getElementById('promptInput');
+      const content = input.value.trim();
+      if (!content) return;
+      await fetch('/api/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, sender: '快捷播报' })
+      });
+      input.value = '';
+      showToast('已推送到电视大屏');
+    });
+
+    document.getElementById('addTaskBtn').addEventListener('click', async () => {
+      const titleEl = document.getElementById('newTaskTitle');
+      const detailEl = document.getElementById('newTaskDetail');
+      const title = titleEl.value.trim();
+      if (!title) return;
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, detail: detailEl.value.trim() || '正在执行', status: 'running', progress: 20 })
+      });
+      titleEl.value = '';
+      detailEl.value = '';
+      showToast('任务已同步到电视');
+      loadState();
+    });
+
+    document.getElementById('refreshNewsBtn').addEventListener('click', async () => {
+      showToast('正在从 GitHub 拉取最新简报...');
+      const res = await fetch('/api/news/refresh', { method: 'POST' });
+      const data = await res.json();
+      showToast(data.ok ? `已同步 ${data.date} 简报` : '刷新失败，请检查网络/代理');
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
