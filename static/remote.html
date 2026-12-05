@@ -216,6 +216,28 @@
 
   <section class="card">
     <div class="card-title">
+      <span>电视显示比例与防切边</span>
+      <span id="scaleValText" style="font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;">75%</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
+      <button class="scale-preset" data-scale="0.65">65% 紧凑</button>
+      <button class="scale-preset" data-scale="0.75">75% 推荐</button>
+      <button class="scale-preset" data-scale="0.90">90% 舒展</button>
+      <button class="scale-preset" data-scale="1.00">100% 原始</button>
+    </div>
+    <div class="task-controls" style="margin-bottom: 10px;">
+      <span style="font-size: 13px; color: var(--muted); min-width: 64px;">缩放比例</span>
+      <input type="range" id="scaleSlider" min="55" max="115" step="5" value="75" />
+    </div>
+    <div class="task-controls">
+      <span style="font-size: 13px; color: var(--muted); min-width: 64px;">四周留边</span>
+      <input type="range" id="overscanSlider" min="0" max="48" step="4" value="0" />
+      <span id="overscanValText" style="min-width: 40px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums;">0px</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-title">
       <span>向电视大屏发 AI 提问 / 播报</span>
       <span style="display: flex; align-items: center; gap: 8px;">
         <span id="aiBadge" style="font-size: 12px; color: var(--muted);">--</span>
@@ -269,6 +291,17 @@
 
       document.querySelectorAll('[data-mode]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      const scale = Number(state.display?.scale ?? 0.75);
+      const overscan = Number(state.display?.overscan ?? 0);
+      const scalePct = Math.round(scale * 100);
+      document.getElementById('scaleSlider').value = scalePct;
+      document.getElementById('scaleValText').textContent = `${scalePct}%`;
+      document.getElementById('overscanSlider').value = overscan;
+      document.getElementById('overscanValText').textContent = `${overscan}px`;
+      document.querySelectorAll('.scale-preset').forEach(btn => {
+        btn.classList.toggle('active', Math.abs(Number(btn.dataset.scale) - scale) < 0.02);
       });
 
       const container = document.getElementById('tasksContainer');
@@ -383,6 +416,39 @@
     document.getElementById('clearChatBtn').addEventListener('click', async () => {
       await fetch('/api/chat/clear', { method: 'POST' });
       showToast('已清空电视对话记录');
+    });
+
+    async function updateDisplay(payload) {
+      await fetch('/api/display', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      loadState();
+    }
+
+    document.querySelectorAll('.scale-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = Number(btn.dataset.scale);
+        updateDisplay({ scale: s });
+        showToast(`电视显示比例已设为 ${Math.round(s * 100)}%`);
+      });
+    });
+
+    document.getElementById('scaleSlider').addEventListener('input', e => {
+      document.getElementById('scaleValText').textContent = `${e.target.value}%`;
+    });
+    document.getElementById('scaleSlider').addEventListener('change', e => {
+      updateDisplay({ scale: Number(e.target.value) / 100 });
+      showToast(`电视显示比例已设为 ${e.target.value}%`);
+    });
+
+    document.getElementById('overscanSlider').addEventListener('input', e => {
+      document.getElementById('overscanValText').textContent = `${e.target.value}px`;
+    });
+    document.getElementById('overscanSlider').addEventListener('change', e => {
+      updateDisplay({ overscan: Number(e.target.value) });
+      showToast(`电视四周留边已设为 ${e.target.value}px`);
     });
 
     loadState();

@@ -426,6 +426,10 @@ class DashboardStore:
                     "time": now_hm_str(),
                 }
             ],
+            "display": {
+                "scale": 0.75,
+                "overscan": 0,
+            },
             "banner": None,
         }
 
@@ -495,6 +499,24 @@ class DashboardStore:
             self._save()
         self.broadcast()
         return self.snapshot()
+
+    def set_display(self, payload: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            disp = dict(self.state.get("display") or {"scale": 0.75, "overscan": 0})
+            if "scale" in payload:
+                try:
+                    disp["scale"] = round(max(0.50, min(1.30, float(payload["scale"]))), 2)
+                except (TypeError, ValueError):
+                    pass
+            if "overscan" in payload:
+                try:
+                    disp["overscan"] = max(0, min(60, int(payload["overscan"])))
+                except (TypeError, ValueError):
+                    pass
+            self.state["display"] = disp
+            self._save()
+        self.broadcast()
+        return disp
 
     def update_news(self, news_data: dict[str, Any]) -> None:
         with self._lock:
@@ -684,6 +706,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if path == "/api/mode":
             mode = str(body.get("mode", "overview"))
             self._send_json(STORE.set_mode(mode))
+            return
+
+        if path == "/api/display":
+            disp = STORE.set_display(body)
+            self._send_json({"ok": True, "display": disp})
             return
 
         if path == "/api/tasks":
