@@ -28,6 +28,8 @@ fi
 pkill -f "$APP_DIR/server.py" 2>/dev/null || true
 launchctl unload "$PLIST" 2>/dev/null || true
 
+PYTHON_BIN="$(command -v python3 || echo /usr/bin/python3)"
+
 mkdir -p "$HOME/Library/LaunchAgents"
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -38,7 +40,7 @@ cat > "$PLIST" <<EOF
   <string>com.xu.ai-tv-dashboard</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/usr/bin/python3</string>
+    <string>${PYTHON_BIN}</string>
     <string>${APP_DIR}/server.py</string>
   </array>
   <key>EnvironmentVariables</key>
@@ -85,7 +87,12 @@ fi
 
 sleep 2
 MAC_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || echo 127.0.0.1)"
-curl --noproxy '*' -sS "http://127.0.0.1:8765/api/state" >/dev/null && echo "LaunchAgent 后台服务运行正常！"
+if curl --noproxy '*' -sS "http://127.0.0.1:8765/api/state" >/dev/null; then
+  echo "✅ LaunchAgent 后台服务运行正常！(Python: ${PYTHON_BIN})"
+else
+  echo "⚠️ 端口 8765 暂未响应，错误日志如下："
+  tail -n 20 /tmp/ai-tv-dashboard.err || true
+fi
 echo "电视大屏地址 : http://${MAC_IP}:8765"
 echo "手机遥控地址 : http://${MAC_IP}:8765/remote"
 echo "密钥配置文件 : ${ENV_FILE}"

@@ -743,11 +743,6 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    # 启动前立即同步一次最新简报
-    initial_news = fetch_latest_news()
-    if initial_news:
-        STORE.update_news(initial_news)
-
     threading.Thread(target=refresh_news_worker, daemon=True).start()
 
     server = ThreadingHTTPServer((HOST, PORT), DashboardHandler)
