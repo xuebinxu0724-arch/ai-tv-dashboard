@@ -38,6 +38,28 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = BASE_DIR / "data"
 STATE_FILE = DATA_DIR / "state.json"
+ENV_FILE = Path.home() / ".ai-tv-dashboard.env"
+
+
+def load_local_env() -> None:
+    """从 ~/.ai-tv-dashboard.env 自动加载本机密钥与配置（不覆盖已有环境变量）。"""
+    if not ENV_FILE.is_file():
+        return
+    try:
+        for raw in ENV_FILE.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            k = k.strip()
+            v = v.strip().strip('"').strip("'")
+            if k and v and not os.environ.get(k):
+                os.environ[k] = v
+    except OSError as exc:
+        print(f"[env] 读取 {ENV_FILE} 失败: {exc}")
+
+
+load_local_env()
 
 HOST = os.environ.get("TV_HOST", "0.0.0.0")
 PORT = int(os.environ.get("TV_PORT", "8765"))
@@ -546,6 +568,20 @@ class DashboardStore:
         self.broadcast()
         return msg
 
+    def clear_messages(self) -> None:
+        with self._lock:
+            self.state["messages"] = [
+                {
+                    "id": str(uuid.uuid4())[:8],
+                    "role": "assistant",
+                    "sender": "AI 大屏管家",
+                    "content": "对话已清空。随时用手机遥控页或终端命令继续向大屏发消息。",
+                    "time": now_hm_str(),
+                }
+            ]
+            self._save()
+        self.broadcast()
+
 
 STORE = DashboardStore()
 
@@ -677,6 +713,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             reply_text, model_label = call_ai_model(prompt, news_ctx)
             ai_msg = STORE.add_message("assistant", model_label, reply_text)
             self._send_json({"ok": True, "user": user_msg, "assistant": ai_msg})
+            return
+
+        if path == "/api/chat/clear":
+            STORE.clear_messages()
+            self._send_json({"ok": True})
             return
 
         if path == "/api/news/refresh":
