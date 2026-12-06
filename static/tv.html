@@ -5,20 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
   <title>AI 信息大屏 · 小米电视</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      width: 100%;
-      height: 100%;
+      top: 0; left: 0; right: 0; bottom: 0;
+      width: 100%; height: 100%;
       background-color: #0c0e12;
       color: #f3f5f8;
       font-family: "PingFang SC", "Noto Sans CJK SC", "Droid Sans Fallback", sans-serif;
@@ -30,9 +22,8 @@
       display: flex;
       -webkit-flex-direction: column;
       flex-direction: column;
-      width: 100%;
-      height: 100%;
-      padding: 20px 28px 16px;
+      width: 100%; height: 100%;
+      padding: 18px 24px 14px;
     }
 
     /* Top bar */
@@ -43,512 +34,398 @@
       align-items: center;
       -webkit-justify-content: space-between;
       justify-content: space-between;
-      padding-bottom: 14px;
-      margin-bottom: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
       -webkit-flex-shrink: 0;
       flex-shrink: 0;
     }
 
-    .brand {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: baseline;
-      align-items: baseline;
-    }
-
-    .brand-title {
-      font-size: 24px;
-      font-weight: 700;
-      color: #f3f5f8;
-      margin-right: 12px;
-    }
-
-    .brand-sub {
-      font-size: 13px;
-      color: #98a2b3;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
+    .brand { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; }
+    .brand-title { font-size: 22px; font-weight: 700; color: #f3f5f8; margin-right: 10px; }
+    .brand-sub { font-size: 12px; color: #98a2b3; letter-spacing: 1px; text-transform: uppercase; }
 
     .mode-tabs {
-      display: -webkit-flex;
-      display: flex;
+      display: -webkit-flex; display: flex;
       background-color: #13161c;
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 10px;
-      padding: 4px;
+      padding: 3px;
     }
 
     .mode-tab {
-      border: 0;
-      background: transparent;
-      color: #98a2b3;
-      font-size: 15px;
-      font-weight: 700;
-      padding: 7px 16px;
-      border-radius: 7px;
-      cursor: pointer;
-      margin-right: 4px;
+      border: 0; background: transparent;
+      color: #98a2b3; font-size: 14px; font-weight: 700;
+      padding: 6px 12px; border-radius: 7px;
+      cursor: pointer; margin-right: 3px;
+      white-space: nowrap;
     }
-
     .mode-tab:last-child { margin-right: 0; }
+    .mode-tab.active { background-color: #1e242e; color: #e5a93b; }
 
-    .mode-tab.active {
-      background-color: #1e242e;
-      color: #e5a93b;
-    }
+    .clock-group { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; }
+    .clock-date { font-size: 14px; color: #98a2b3; margin-right: 12px; }
+    .clock-time { font-size: 26px; font-weight: 700; color: #f3f5f8; }
 
-    .clock-group {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: baseline;
-      align-items: baseline;
-      text-align: right;
-    }
-
-    .clock-date {
-      font-size: 15px;
-      color: #98a2b3;
-      margin-right: 14px;
-    }
-
-    .clock-time {
-      font-size: 28px;
-      font-weight: 700;
-      color: #f3f5f8;
-    }
-
-    /* Main stage */
-    .stage {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex: 1;
-      flex: 1;
-      min-height: 0;
+    /* Live Ticker Strip: Weather + Stocks + Mac Health */
+    .ticker-bar {
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: space-between; justify-content: space-between;
+      padding: 8px 14px;
+      margin: 10px 0 12px;
+      background-color: #13161c;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      -webkit-flex-shrink: 0; flex-shrink: 0;
       overflow: hidden;
     }
 
+    .ticker-left, .ticker-mid, .ticker-right {
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center;
+      white-space: nowrap;
+    }
+
+    .weather-pill {
+      font-size: 15px; font-weight: 700; color: #f3f5f8;
+    }
+    .weather-sub {
+      font-size: 13px; color: #98a2b3; margin-left: 10px;
+    }
+
+    .quote-chip {
+      display: inline-block;
+      font-size: 14px; font-weight: 700;
+      padding: 3px 10px; border-radius: 7px;
+      background-color: #1a1f27;
+      margin-right: 8px;
+      color: #f3f5f8;
+    }
+    .quote-chip:last-child { margin-right: 0; }
+    .q-sym { color: #98a2b3; margin-right: 5px; font-weight: 700; }
+    .q-up { color: #34b38a; margin-left: 5px; }
+    .q-dn { color: #e2645a; margin-left: 5px; }
+
+    .health-pill {
+      font-size: 13px; color: #98a2b3;
+    }
+    .h-dot {
+      display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+      background-color: #34b38a; margin-right: 6px;
+    }
+    .h-dot.bad { background-color: #e2645a; }
+
+    .mini-timer {
+      font-size: 13px; font-weight: 700; color: #e5a93b;
+      background-color: rgba(229, 169, 59, 0.16);
+      padding: 3px 9px; border-radius: 7px;
+      margin-right: 10px;
+    }
+
+    /* Main Stage */
+    .stage {
+      display: -webkit-flex; display: flex;
+      -webkit-flex: 1; flex: 1;
+      min-height: 0; overflow: hidden;
+    }
+
     .left-col {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: column;
-      flex-direction: column;
-      width: 57%;
-      margin-right: 18px;
-      min-height: 0;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      width: 57%; margin-right: 14px; min-height: 0;
     }
 
     .right-col {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: column;
-      flex-direction: column;
-      -webkit-flex: 1;
-      flex: 1;
-      min-height: 0;
-    }
-
-    .stage.mode-news .left-col {
-      width: 100%;
-      margin-right: 0;
-    }
-
-    .stage.mode-news .right-col {
-      display: none;
-    }
-
-    .stage.mode-chat .left-col {
-      display: none;
-    }
-
-    .stage.mode-chat #tasksPanel {
-      display: none;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      -webkit-flex: 1; flex: 1; min-height: 0;
     }
 
     .panel {
       background-color: #13161c;
       border: 1px solid rgba(255, 255, 255, 0.09);
       border-radius: 14px;
-      padding: 18px 22px;
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-direction: column;
-      flex-direction: column;
-      min-height: 0;
-      overflow: hidden;
+      padding: 16px 20px;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      min-height: 0; overflow: hidden;
     }
 
-    #newsPanel {
-      -webkit-flex: 1;
-      flex: 1;
-    }
-
-    #tasksPanel {
-      -webkit-flex: 0.92;
-      flex: 0.92;
-      margin-bottom: 16px;
-    }
-
-    #chatPanel {
-      -webkit-flex: 1.08;
-      flex: 1.08;
-    }
+    #newsPanel { -webkit-flex: 1; flex: 1; }
+    #tasksPanel { -webkit-flex: 0.96; flex: 0.96; margin-bottom: 14px; }
+    #chatPanel { -webkit-flex: 1.04; flex: 1.04; }
 
     .panel-header {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: center;
-      align-items: center;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: space-between; justify-content: space-between;
+      margin-bottom: 10px; -webkit-flex-shrink: 0; flex-shrink: 0;
     }
+    .panel-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #e5a93b; margin-right: 8px; }
+    .panel-title { font-size: 19px; font-weight: 700; color: #f3f5f8; display: inline; }
+    .panel-meta { font-size: 12px; color: #98a2b3; }
 
-    .panel-label {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #e5a93b;
-      margin-right: 10px;
-    }
-
-    .panel-title {
-      font-size: 20px;
-      font-weight: 700;
-      color: #f3f5f8;
-      display: inline;
-    }
-
-    .panel-meta {
-      font-size: 13px;
-      color: #98a2b3;
-    }
-
-    /* News subtabs */
-    .news-subtabs {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-flex-wrap: wrap;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
-    }
-
+    /* Subtabs */
+    .news-subtabs { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin-bottom: 10px; -webkit-flex-shrink: 0; flex-shrink: 0; }
     .subtab {
       border: 1px solid rgba(255, 255, 255, 0.1);
-      background-color: transparent;
-      color: #98a2b3;
-      padding: 5px 13px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      margin-right: 8px;
-      margin-bottom: 4px;
+      background-color: transparent; color: #98a2b3;
+      padding: 4px 12px; border-radius: 7px; font-size: 13px; font-weight: 700;
+      cursor: pointer; margin-right: 7px; margin-bottom: 4px;
     }
-
-    .subtab.active {
-      background-color: rgba(229, 169, 59, 0.16);
-      border-color: rgba(229, 169, 59, 0.45);
-      color: #e5a93b;
-    }
+    .subtab.active { background-color: rgba(229, 169, 59, 0.16); border-color: rgba(229, 169, 59, 0.45); color: #e5a93b; }
 
     .headline-box {
-      background-color: #1a1f27;
-      border-radius: 10px;
-      padding: 13px 16px;
-      margin-bottom: 14px;
-      border-left: 4px solid #e5a93b;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
+      background-color: #1a1f27; border-radius: 9px;
+      padding: 11px 14px; margin-bottom: 12px;
+      border-left: 4px solid #e5a93b; -webkit-flex-shrink: 0; flex-shrink: 0;
     }
+    .headline-kicker { font-size: 11px; font-weight: 700; color: #e5a93b; margin-bottom: 3px; }
+    .headline-text { font-size: 19px; font-weight: 700; line-height: 1.35; color: #f3f5f8; }
 
-    .headline-kicker {
-      font-size: 12px;
-      font-weight: 700;
-      color: #e5a93b;
-      margin-bottom: 4px;
-    }
-
-    .headline-text {
-      font-size: 21px;
-      font-weight: 700;
-      line-height: 1.35;
-      color: #f3f5f8;
-    }
-
-    .news-list {
-      list-style: none;
-      overflow-y: auto;
-      -webkit-flex: 1;
-      flex: 1;
-    }
-
+    .news-list { list-style: none; overflow-y: auto; -webkit-flex: 1; flex: 1; }
     .news-item {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: flex-start;
-      align-items: flex-start;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: flex-start; align-items: flex-start;
+      padding-bottom: 10px; margin-bottom: 10px;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 18px;
-      line-height: 1.5;
-      color: #e6eaf0;
+      font-size: 17px; line-height: 1.5; color: #e6eaf0;
     }
-
-    .news-item:last-child {
-      border-bottom: 0;
-      margin-bottom: 0;
-      padding-bottom: 0;
-    }
-
+    .news-item:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
     .news-num {
-      font-size: 13px;
-      font-weight: 700;
-      color: #e5a93b;
+      font-size: 12px; font-weight: 700; color: #e5a93b;
       background-color: rgba(229, 169, 59, 0.15);
-      width: 26px;
-      height: 26px;
-      line-height: 26px;
-      text-align: center;
-      border-radius: 6px;
-      margin-right: 12px;
-      margin-top: 2px;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
+      width: 24px; height: 24px; line-height: 24px; text-align: center;
+      border-radius: 6px; margin-right: 10px; margin-top: 2px;
+      -webkit-flex-shrink: 0; flex-shrink: 0;
     }
-
     .news-tag {
-      font-size: 13px;
-      font-weight: 700;
-      color: #5ca4f2;
+      font-size: 12px; font-weight: 700; color: #5ca4f2;
       background-color: rgba(92, 164, 242, 0.15);
-      padding: 3px 9px;
-      border-radius: 6px;
-      margin-right: 12px;
-      margin-top: 2px;
-      white-space: nowrap;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
+      padding: 2px 8px; border-radius: 6px;
+      margin-right: 10px; margin-top: 2px; white-space: nowrap;
+      -webkit-flex-shrink: 0; flex-shrink: 0;
     }
-
     .insight-card {
-      font-size: 20px;
-      line-height: 1.7;
-      color: #e6eaf0;
-      background-color: #1a1f27;
-      padding: 18px 20px;
-      border-radius: 10px;
-      overflow-y: auto;
-      -webkit-flex: 1;
-      flex: 1;
+      font-size: 18px; line-height: 1.7; color: #e6eaf0;
+      background-color: #1a1f27; padding: 16px 18px; border-radius: 10px;
+      overflow-y: auto; -webkit-flex: 1; flex: 1;
     }
 
-    .mode-news .headline-text { font-size: 26px; }
-    .mode-news .news-item { font-size: 21px; line-height: 1.6; }
-
-    /* Tasks */
-    .task-list {
-      overflow-y: auto;
-      -webkit-flex: 1;
-      flex: 1;
-    }
-
-    .task-row {
-      background-color: #1a1f27;
-      border-radius: 10px;
-      padding: 11px 14px;
-      margin-bottom: 10px;
-    }
-
+    /* Tasks & Agenda */
+    .task-list { overflow-y: auto; -webkit-flex: 1; flex: 1; }
+    .task-row { background-color: #1a1f27; border-radius: 9px; padding: 10px 12px; margin-bottom: 8px; }
     .task-row:last-child { margin-bottom: 0; }
-
-    .task-top {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: center;
-      align-items: center;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      margin-bottom: 7px;
-    }
-
-    .task-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: #f3f5f8;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      margin-right: 10px;
-    }
-
-    .task-pct {
-      font-size: 14px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
+    .task-top { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 5px; }
+    .task-title { font-size: 15px; font-weight: 700; color: #f3f5f8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
+    .task-pct { font-size: 13px; font-weight: 700; white-space: nowrap; }
     .task-pct.done { color: #34b38a; }
     .task-pct.running { color: #e5a93b; }
     .task-pct.queued { color: #98a2b3; }
     .task-pct.error { color: #e2645a; }
-
-    .bar-track {
-      height: 6px;
-      background-color: rgba(255, 255, 255, 0.1);
-      border-radius: 6px;
-      overflow: hidden;
-      margin-bottom: 7px;
-    }
-
-    .bar-fill { height: 100%; border-radius: 6px; }
+    .bar-track { height: 5px; background-color: rgba(255, 255, 255, 0.1); border-radius: 5px; overflow: hidden; margin-bottom: 5px; }
+    .bar-fill { height: 100%; border-radius: 5px; }
     .bar-fill.done { background-color: #34b38a; }
     .bar-fill.running { background-color: #e5a93b; }
     .bar-fill.queued { background-color: #667085; }
     .bar-fill.error { background-color: #e2645a; }
+    .task-detail { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; font-size: 12px; color: #98a2b3; }
 
-    .task-detail {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      font-size: 13px;
-      color: #98a2b3;
+    .agenda-row {
+      display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+      background-color: #1a1f27; border-radius: 8px; padding: 8px 12px; margin-bottom: 7px;
+      border-left: 3px solid #34b38a;
     }
+    .agenda-time { font-size: 13px; font-weight: 700; color: #34b38a; min-width: 62px; margin-right: 10px; }
+    .agenda-title { font-size: 14px; color: #f3f5f8; }
 
     /* Chat */
-    .chat-feed {
-      overflow-y: auto;
-      -webkit-flex: 1;
-      flex: 1;
-    }
-
-    .msg {
-      padding: 12px 15px;
-      border-radius: 10px;
-      background-color: #1a1f27;
-      border-left: 4px solid #5ca4f2;
-      margin-bottom: 10px;
-    }
-
+    .chat-feed { overflow-y: auto; -webkit-flex: 1; flex: 1; }
+    .msg { padding: 10px 13px; border-radius: 9px; background-color: #1a1f27; border-left: 4px solid #5ca4f2; margin-bottom: 8px; }
     .msg:last-child { margin-bottom: 0; }
-
-    .msg.user {
-      background-color: rgba(255, 255, 255, 0.05);
-      border-left-color: #e5a93b;
-    }
-
-    .msg-head {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      margin-bottom: 5px;
-      font-size: 13px;
-      color: #98a2b3;
-    }
-
+    .msg.user { background-color: rgba(255, 255, 255, 0.05); border-left-color: #e5a93b; }
+    .msg-head { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 4px; font-size: 12px; color: #98a2b3; }
     .msg-sender { font-weight: 700; color: #5ca4f2; }
     .msg.user .msg-sender { color: #e5a93b; }
+    .msg-body { font-size: 15px; line-height: 1.5; color: #f3f5f8; white-space: pre-wrap; word-break: break-word; }
 
-    .msg-body {
-      font-size: 16px;
-      line-height: 1.55;
-      color: #f3f5f8;
-      white-space: pre-wrap;
-      word-break: break-word;
+    /* Mode 4: Living Room Photo Frame + Ambient Clock */
+    .frame-stage {
+      position: relative;
+      -webkit-flex: 1; flex: 1;
+      border-radius: 16px;
+      overflow: hidden;
+      background-color: #0e1116;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      -webkit-justify-content: flex-end; justify-content: flex-end;
+    }
+    .frame-img {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0.92;
+    }
+    .frame-scrim {
+      position: relative; z-index: 2;
+      padding: 28px 34px;
+      background: -webkit-linear-gradient(top, rgba(12,14,18,0) 0%, rgba(12,14,18,0.82) 100%);
+      background: linear-gradient(to bottom, rgba(12,14,18,0) 0%, rgba(12,14,18,0.82) 100%);
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: flex-end; align-items: flex-end;
+      -webkit-justify-content: space-between; justify-content: space-between;
+    }
+    .frame-clock { font-size: 74px; font-weight: 700; line-height: 1; color: #f3f5f8; letter-spacing: 2px; }
+    .frame-date { font-size: 20px; color: #d0d5dd; margin-top: 8px; }
+    .frame-right { text-align: right; max-width: 52%; }
+    .frame-weather { font-size: 24px; font-weight: 700; color: #e5a93b; }
+    .frame-quote { font-size: 16px; color: #d0d5dd; margin-top: 8px; line-height: 1.45; }
+    .frame-empty-tip {
+      position: absolute; top: 24px; right: 28px; z-index: 2;
+      font-size: 13px; color: #98a2b3;
+      background-color: rgba(19, 22, 28, 0.78);
+      padding: 7px 14px; border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    .mode-chat .msg-body {
-      font-size: 22px;
-      line-height: 1.65;
+    /* Mode 5: Daily Video Briefing Studio */
+    .video-stage {
+      display: -webkit-flex; display: flex;
+      -webkit-flex: 1; flex: 1; min-height: 0;
     }
+    .video-box {
+      width: 40%; margin-right: 16px;
+      background-color: #090b0e;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: center; justify-content: center;
+      overflow: hidden; position: relative;
+    }
+    .video-box video {
+      max-width: 100%; max-height: 100%;
+      width: auto; height: 100%;
+      background-color: #000;
+    }
+    .video-status {
+      font-size: 16px; color: #98a2b3; text-align: center; padding: 20px; line-height: 1.6;
+    }
+    .video-side {
+      -webkit-flex: 1; flex: 1;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      min-height: 0;
+    }
+
+    /* Mode 6: Focus Pomodoro + Today's Agenda */
+    .focus-stage {
+      display: -webkit-flex; display: flex;
+      -webkit-flex: 1; flex: 1; min-height: 0;
+    }
+    .focus-left {
+      width: 56%; margin-right: 16px;
+      background-color: #13161c;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 28px;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: center; justify-content: center;
+    }
+    .focus-label { font-size: 16px; font-weight: 700; color: #e5a93b; letter-spacing: 2px; margin-bottom: 12px; }
+    .focus-digits { font-size: 92px; font-weight: 700; color: #f3f5f8; line-height: 1; letter-spacing: 3px; }
+    .focus-bar { width: 82%; height: 8px; background-color: rgba(255,255,255,0.1); border-radius: 8px; overflow: hidden; margin: 24px 0 14px; }
+    .focus-bar-fill { height: 100%; background-color: #e5a93b; }
+    .focus-sub { font-size: 14px; color: #98a2b3; }
+    .focus-right {
+      -webkit-flex: 1; flex: 1;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      min-height: 0;
+    }
+
+    /* Mode visibility rules */
+    .stage.mode-news .left-col { width: 100%; margin-right: 0; }
+    .stage.mode-news .right-col { display: none; }
+    .stage.mode-chat .left-col { display: none; }
+    .stage.mode-chat #tasksPanel { display: none; }
+    .stage.mode-chat .msg-body { font-size: 21px; line-height: 1.65; }
+    .stage.mode-news .headline-text { font-size: 24px; }
+    .stage.mode-news .news-item { font-size: 20px; line-height: 1.6; }
 
     /* Footer */
     .footer {
-      display: -webkit-flex;
-      display: flex;
-      -webkit-align-items: center;
-      align-items: center;
-      -webkit-justify-content: space-between;
-      justify-content: space-between;
-      padding-top: 12px;
-      margin-top: 14px;
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: space-between; justify-content: space-between;
+      padding-top: 10px; margin-top: 10px;
       border-top: 1px solid rgba(255, 255, 255, 0.09);
-      font-size: 13px;
-      color: #98a2b3;
-      -webkit-flex-shrink: 0;
-      flex-shrink: 0;
+      font-size: 12px; color: #98a2b3;
+      -webkit-flex-shrink: 0; flex-shrink: 0;
     }
-
-    .dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: #34b38a;
-      margin-right: 8px;
-    }
-
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background-color: #34b38a; margin-right: 7px; }
     .dot.offline { background-color: #e2645a; }
-
-    .remote-hint {
-      font-family: monospace;
-      color: #f3f5f8;
-      background-color: #13161c;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      padding: 4px 10px;
-      border-radius: 7px;
-      margin-left: 6px;
-    }
+    .remote-hint { font-family: monospace; color: #f3f5f8; background-color: #13161c; border: 1px solid rgba(255,255,255,0.16); padding: 3px 8px; border-radius: 6px; margin-left: 5px; }
 
     .hidden { display: none !important; }
 
+    /* Native 960x540 Xiaomi TV (2x DPI 1080p) compact layout */
     @media (max-width: 1150px) {
-      .app { padding: 12px 16px 10px; }
-      .topbar { padding-bottom: 8px; margin-bottom: 10px; }
-      .brand-title { font-size: 16px; margin-right: 8px; }
-      .brand-sub { font-size: 10px; }
-      .mode-tab { font-size: 12px; padding: 4px 10px; }
-      .clock-date { font-size: 12px; margin-right: 10px; }
-      .clock-time { font-size: 18px; }
-      .left-col { width: 56%; margin-right: 12px; }
-      .panel { padding: 10px 14px; border-radius: 10px; }
-      #tasksPanel { margin-bottom: 10px; }
-      .panel-header { margin-bottom: 8px; }
-      .panel-label { font-size: 10px; margin-right: 6px; }
-      .panel-title { font-size: 14px; }
-      .panel-meta { font-size: 11px; }
-      .news-subtabs { margin-bottom: 8px; }
-      .subtab { font-size: 11px; padding: 3px 9px; margin-right: 6px; }
-      .headline-box { padding: 8px 10px; margin-bottom: 8px; }
-      .headline-kicker { font-size: 10px; }
-      .headline-text { font-size: 14px; }
-      .news-item { font-size: 12.5px; line-height: 1.45; padding-bottom: 7px; margin-bottom: 7px; }
-      .news-num { width: 20px; height: 20px; line-height: 20px; font-size: 11px; margin-right: 8px; }
-      .news-tag { font-size: 10px; padding: 2px 6px; margin-right: 8px; }
-      .insight-card { font-size: 13px; padding: 12px; }
-      .task-row { padding: 7px 10px; margin-bottom: 7px; }
-      .task-top { margin-bottom: 4px; }
-      .task-title { font-size: 12px; }
-      .task-pct { font-size: 11px; }
-      .bar-track { height: 5px; margin-bottom: 4px; }
-      .task-detail { font-size: 10.5px; }
-      .msg { padding: 8px 10px; margin-bottom: 7px; }
-      .msg-head { font-size: 10.5px; margin-bottom: 3px; }
-      .msg-body { font-size: 12px; line-height: 1.45; }
-      .mode-chat .msg-body { font-size: 15px; }
-      .mode-news .headline-text { font-size: 17px; }
-      .mode-news .news-item { font-size: 14px; }
-      .footer { font-size: 11px; padding-top: 8px; margin-top: 8px; }
-      .remote-hint { padding: 2px 7px; }
+      .app { padding: 10px 14px 8px; }
+      .topbar { padding-bottom: 6px; }
+      .brand-title { font-size: 15px; margin-right: 6px; }
+      .brand-sub { display: none; }
+      .mode-tab { font-size: 11px; padding: 4px 8px; }
+      .clock-date { font-size: 11px; margin-right: 8px; }
+      .clock-time { font-size: 17px; }
+      .ticker-bar { padding: 5px 10px; margin: 7px 0 8px; }
+      .weather-pill { font-size: 12px; }
+      .weather-sub { font-size: 11px; margin-left: 6px; }
+      .quote-chip { font-size: 11px; padding: 2px 7px; margin-right: 5px; }
+      .health-pill { font-size: 11px; }
+      .left-col { width: 56%; margin-right: 10px; }
+      .panel { padding: 9px 12px; border-radius: 10px; }
+      #tasksPanel { margin-bottom: 8px; }
+      .panel-header { margin-bottom: 6px; }
+      .panel-label { font-size: 9px; margin-right: 5px; }
+      .panel-title { font-size: 13px; }
+      .panel-meta { font-size: 10px; }
+      .news-subtabs { margin-bottom: 6px; }
+      .subtab { font-size: 10.5px; padding: 2px 8px; margin-right: 5px; }
+      .headline-box { padding: 7px 9px; margin-bottom: 7px; }
+      .headline-kicker { font-size: 9.5px; }
+      .headline-text { font-size: 13px; }
+      .news-item { font-size: 11.5px; line-height: 1.4; padding-bottom: 6px; margin-bottom: 6px; }
+      .news-num { width: 18px; height: 18px; line-height: 18px; font-size: 10px; margin-right: 7px; }
+      .news-tag { font-size: 9.5px; padding: 1px 5px; margin-right: 6px; }
+      .insight-card { font-size: 12px; padding: 10px; }
+      .task-row { padding: 6px 9px; margin-bottom: 5px; }
+      .task-title { font-size: 11.5px; }
+      .task-pct { font-size: 10.5px; }
+      .task-detail { font-size: 10px; }
+      .agenda-row { padding: 6px 9px; margin-bottom: 5px; }
+      .agenda-time { font-size: 11px; min-width: 48px; }
+      .agenda-title { font-size: 11.5px; }
+      .msg { padding: 7px 9px; margin-bottom: 6px; }
+      .msg-head { font-size: 10px; }
+      .msg-body { font-size: 11.5px; line-height: 1.4; }
+      .stage.mode-chat .msg-body { font-size: 14px; }
+      .stage.mode-news .headline-text { font-size: 16px; }
+      .stage.mode-news .news-item { font-size: 13px; }
+      .frame-scrim { padding: 16px 20px; }
+      .frame-clock { font-size: 48px; }
+      .frame-date { font-size: 13px; }
+      .frame-weather { font-size: 16px; }
+      .frame-quote { font-size: 12px; }
+      .focus-left { padding: 16px; }
+      .focus-label { font-size: 12px; margin-bottom: 8px; }
+      .focus-digits { font-size: 58px; }
+      .focus-bar { margin: 14px 0 8px; }
+      .focus-sub { font-size: 11px; }
+      .footer { font-size: 10.5px; padding-top: 6px; margin-top: 6px; }
     }
   </style>
 </head>
@@ -557,13 +434,16 @@
     <div class="topbar">
       <div class="brand">
         <span class="brand-title">AI 信息大屏</span>
-        <span class="brand-sub">Living Room Display</span>
+        <span class="brand-sub">Living Room TV</span>
       </div>
 
       <div class="mode-tabs">
         <button class="mode-tab active" data-mode="overview">1 总览</button>
         <button class="mode-tab" data-mode="news">2 简报</button>
         <button class="mode-tab" data-mode="chat">3 对话</button>
+        <button class="mode-tab" data-mode="frame">4 相框</button>
+        <button class="mode-tab" data-mode="video">5 视频</button>
+        <button class="mode-tab" data-mode="focus">6 专注</button>
       </div>
 
       <div class="clock-group">
@@ -572,21 +452,37 @@
       </div>
     </div>
 
-    <div class="stage mode-overview" id="stage">
+    <!-- Live Weather + Stocks + Mac Health Ticker -->
+    <div class="ticker-bar" id="tickerBar">
+      <div class="ticker-left">
+        <span class="weather-pill" id="weatherMain">🌤 天气加载中...</span>
+        <span class="weather-sub" id="weatherSub"></span>
+      </div>
+      <div class="ticker-mid" id="quotesStrip">
+        <span class="quote-chip"><span class="q-sym">行情同步中...</span></span>
+      </div>
+      <div class="ticker-right">
+        <span class="mini-timer hidden" id="miniTimer">⏱ 25:00</span>
+        <span class="health-pill" id="healthPill"><span class="h-dot" id="proxyDot"></span>代理检测中</span>
+      </div>
+    </div>
+
+    <!-- Modes 1 / 2 / 3: Overview / News / Chat -->
+    <div class="stage mode-overview" id="mainStage">
       <div class="left-col">
         <div class="panel" id="newsPanel">
           <div class="panel-header">
             <div>
               <span class="panel-label">DAILY BRIEFING</span>
-              <span class="panel-title" id="newsTitle">马斯克 &amp; 黄仁勋 每日动态</span>
+              <span class="panel-title">马斯克 &amp; 黄仁勋 每日动态</span>
             </div>
             <span class="panel-meta" id="newsDateMeta">--</span>
           </div>
 
-          <div class="news-subtabs" id="newsSubtabs">
+          <div class="news-subtabs">
             <button class="subtab active" data-tab="highlights">核心要点</button>
-            <button class="subtab" data-tab="musk">马斯克动态</button>
-            <button class="subtab" data-tab="jensen">黄仁勋动态</button>
+            <button class="subtab" data-tab="musk">马斯克</button>
+            <button class="subtab" data-tab="jensen">黄仁勋</button>
             <button class="subtab" data-tab="insight">关联观察</button>
           </div>
 
@@ -604,12 +500,16 @@
         <div class="panel" id="tasksPanel">
           <div class="panel-header">
             <div>
-              <span class="panel-label">AUTOMATION</span>
-              <span class="panel-title">任务进度</span>
+              <span class="panel-label">TASKS &amp; AGENDA</span>
+              <span class="panel-title" id="rightTopTitle">任务与今日日程</span>
             </div>
-            <span class="panel-meta" id="taskSummary">加载中</span>
+            <div>
+              <button class="subtab active" data-rtab="tasks" style="margin:0 4px 0 0;">任务</button>
+              <button class="subtab" data-rtab="agenda" style="margin:0;">日程</button>
+            </div>
           </div>
           <div class="task-list" id="taskList"></div>
+          <div class="task-list hidden" id="agendaList"></div>
         </div>
 
         <div class="panel" id="chatPanel">
@@ -625,153 +525,137 @@
       </div>
     </div>
 
+    <!-- Mode 4: Living Room Photo Frame + Giant Ambient Clock -->
+    <div class="frame-stage hidden" id="frameStage">
+      <img class="frame-img hidden" id="frameImg" alt="相框照片" />
+      <div class="frame-empty-tip" id="frameTip">手机遥控页可直接传照片，或放进 Mac ~/Pictures/TV_Frame</div>
+      <div class="frame-scrim">
+        <div>
+          <div class="frame-clock" id="frameClock">--:--</div>
+          <div class="frame-date" id="frameDate">--</div>
+        </div>
+        <div class="frame-right">
+          <div class="frame-weather" id="frameWeather">🌤 --</div>
+          <div class="frame-quote" id="frameQuote">今日头条同步中...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode 5: Daily 60s Briefing Video Studio -->
+    <div class="video-stage hidden" id="videoStage">
+      <div class="video-box">
+        <video id="dailyVideo" controls playsinline preload="metadata" class="hidden"></video>
+        <div class="video-status" id="videoStatus">正在通过 Mac 代理缓存今日 60 秒科技简报短视频...</div>
+      </div>
+      <div class="video-side">
+        <div class="panel" style="-webkit-flex:1; flex:1;">
+          <div class="panel-header">
+            <div>
+              <span class="panel-label">DAILY VIDEO BRIEFING</span>
+              <span class="panel-title" id="videoHeadline">今日 60 秒配音简报</span>
+            </div>
+            <span class="panel-meta" id="videoMeta">--</span>
+          </div>
+          <ul class="news-list" id="videoHighlights"></ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mode 6: Giant Focus Pomodoro Clock + Agenda -->
+    <div class="focus-stage hidden" id="focusStage">
+      <div class="focus-left">
+        <div class="focus-label" id="focusLabel">深度专注</div>
+        <div class="focus-digits" id="focusDigits">25:00</div>
+        <div class="focus-bar"><div class="focus-bar-fill" id="focusBarFill" style="width: 100%;"></div></div>
+        <div class="focus-sub" id="focusSub">用手机遥控页一键开始 / 暂停 / 切换 25 或 45 分钟</div>
+      </div>
+      <div class="focus-right">
+        <div class="panel" style="-webkit-flex:1; flex:1;">
+          <div class="panel-header">
+            <div>
+              <span class="panel-label">TODAY AGENDA</span>
+              <span class="panel-title">今日日程与待办</span>
+            </div>
+            <span class="panel-meta" id="focusAgendaCount">0 项</span>
+          </div>
+          <div class="task-list" id="focusAgendaList"></div>
+        </div>
+      </div>
+    </div>
+
     <div class="footer">
       <div>
         <span class="dot" id="connDot"></span>
-        <span id="connText">实时同步中</span>
-        <span style="margin-left: 14px;">快捷键：1/2/3 切模式 · 左右键切简报</span>
+        <span id="connText">实时同步中 · 比例 100%</span>
+        <span style="margin-left: 10px;">遥控键：1~6 切大屏模式 · 左右切简报</span>
       </div>
       <div>
-        手机遥控端：<span class="remote-hint" id="remoteUrl">http://192.168.0.115:8765/remote</span>
+        手机遥控：<span class="remote-hint" id="remoteUrl">http://192.168.0.115:8765/remote</span>
       </div>
     </div>
   </div>
 
   <script>
     (function () {
+      var CLIENT_UI_VERSION = 5;
       var currentState = null;
       var activeNewsTab = 'highlights';
+      var activeRightTab = 'tasks';
       var NEWS_TABS = ['highlights', 'musk', 'jensen', 'insight'];
       var lastMsgCount = -1;
+      var photoIndex = 0;
+      var currentVideoDate = '';
 
-      function pad(n) {
-        return n < 10 ? '0' + n : String(n);
-      }
-
-      function updateClock() {
-        var now = new Date();
-        var weeks = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-        document.getElementById('clockDate').textContent =
-          now.getFullYear() + '年' + pad(now.getMonth() + 1) + '月' + pad(now.getDate()) + '日 ' + weeks[now.getDay()];
-        document.getElementById('clockTime').textContent =
-          pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
-      }
-      updateClock();
-      setInterval(updateClock, 1000);
-
+      function pad(n) { return n < 10 ? '0' + n : String(n); }
       function esc(str) {
         if (str === null || str === undefined) return '';
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       }
 
-      function applyMode(mode) {
-        var stage = document.getElementById('stage');
-        stage.className = 'stage mode-' + mode;
-        var btns = document.querySelectorAll('.mode-tab');
-        for (var i = 0; i < btns.length; i++) {
-          var isActive = btns[i].getAttribute('data-mode') === mode;
-          btns[i].className = 'mode-tab' + (isActive ? ' active' : '');
-        }
+      function fmtSec(sec) {
+        sec = Math.max(0, Math.floor(Number(sec) || 0));
+        var m = Math.floor(sec / 60);
+        var s = sec % 60;
+        return pad(m) + ':' + pad(s);
       }
 
-      function renderNews(news) {
-        if (!news) return;
-        document.getElementById('newsDateMeta').textContent =
-          (news.date || '') + ' · ' + (news.item_count || '自动同步');
-        document.getElementById('newsHeadline').textContent =
-          news.short_title || news.title || '每日科技动态简报';
+      function updateClocks() {
+        var now = new Date();
+        var weeks = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        var dateText = now.getFullYear() + '年' + pad(now.getMonth() + 1) + '月' + pad(now.getDate()) + '日 ' + weeks[now.getDay()];
+        var timeText = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        var hmText = pad(now.getHours()) + ':' + pad(now.getMinutes());
 
-        var tabs = document.querySelectorAll('.subtab');
-        for (var i = 0; i < tabs.length; i++) {
-          var active = tabs[i].getAttribute('data-tab') === activeNewsTab;
-          tabs[i].className = 'subtab' + (active ? ' active' : '');
-        }
+        document.getElementById('clockDate').textContent = dateText;
+        document.getElementById('clockTime').textContent = timeText;
+        document.getElementById('frameClock').textContent = hmText;
+        document.getElementById('frameDate').textContent = dateText;
 
-        var listEl = document.getElementById('newsList');
-        var insightEl = document.getElementById('insightCard');
-
-        if (activeNewsTab === 'insight') {
-          listEl.className = 'news-list hidden';
-          insightEl.className = 'insight-card';
-          insightEl.textContent = news.insight || '暂无今日关联观察内容。';
-          return;
-        }
-
-        listEl.className = 'news-list';
-        insightEl.className = 'insight-card hidden';
-
-        var html = '';
-        if (activeNewsTab === 'highlights') {
-          var items = news.highlights || [];
-          for (var j = 0; j < items.length; j++) {
-            html += '<li class="news-item"><span class="news-num">' + (j + 1) + '</span><span>' + esc(items[j]) + '</span></li>';
+        // 本地每秒平滑刷新倒计时
+        if (currentState && currentState.timer) {
+          var t = currentState.timer;
+          var rem = Number(t.remaining_sec) || 0;
+          if (t.running && t.end_ts) {
+            rem = Math.max(0, Math.round(Number(t.end_ts) - Date.now() / 1000));
           }
-        } else {
-          var list = news[activeNewsTab] || [];
-          for (var k = 0; k < list.length; k++) {
-            html += '<li class="news-item"><span class="news-tag">' + esc(list[k].tag) + '</span><span>' + esc(list[k].text) + '</span></li>';
+          var dur = Math.max(1, Number(t.duration_sec) || 1500);
+          var txt = fmtSec(rem);
+          document.getElementById('focusDigits').textContent = txt;
+          document.getElementById('focusLabel').textContent = t.label || '深度专注';
+          document.getElementById('focusBarFill').style.width = Math.round((rem / dur) * 100) + '%';
+          document.getElementById('focusSub').textContent = t.running ? '专注进行中 · 保持心流' : (rem === 0 ? '本轮专注完成，休息一下吧！' : '已暂停 · 可在手机遥控页启动');
+
+          var mini = document.getElementById('miniTimer');
+          if (t.running) {
+            mini.className = 'mini-timer';
+            mini.textContent = '⏱ ' + txt;
+          } else {
+            mini.className = 'mini-timer hidden';
           }
         }
-        listEl.innerHTML = html || '<li class="news-item">暂无该栏目内容</li>';
       }
-
-      function renderTasks(tasks) {
-        var list = tasks || [];
-        var runningCount = 0;
-        var doneCount = 0;
-        for (var i = 0; i < list.length; i++) {
-          if (list[i].status === 'running') runningCount++;
-          if (list[i].status === 'done') doneCount++;
-        }
-        document.getElementById('taskSummary').textContent =
-          runningCount > 0 ? (runningCount + ' 项进行中 · ' + doneCount + ' 项完成') : ('全部 ' + doneCount + ' 项就绪');
-
-        var labels = { done: '已完成', running: '进行中', queued: '等待中', error: '异常' };
-        var html = '';
-        for (var j = 0; j < list.length; j++) {
-          var t = list[j];
-          var pct = Math.max(0, Math.min(100, Number(t.progress) || 0));
-          var st = t.status || 'running';
-          html +=
-            '<div class="task-row">' +
-              '<div class="task-top">' +
-                '<span class="task-title">' + esc(t.title) + '</span>' +
-                '<span class="task-pct ' + esc(st) + '">' + (labels[st] || st) + ' ' + pct + '%</span>' +
-              '</div>' +
-              '<div class="bar-track"><div class="bar-fill ' + esc(st) + '" style="width:' + pct + '%"></div></div>' +
-              '<div class="task-detail"><span>' + esc(t.detail || '') + '</span><span>' + esc(t.updated_at || '') + '</span></div>' +
-            '</div>';
-        }
-        document.getElementById('taskList').innerHTML = html;
-      }
-
-      function renderMessages(messages, serverInfo) {
-        var feed = document.getElementById('chatFeed');
-        var list = messages || [];
-        document.getElementById('aiStatusMeta').textContent =
-          (serverInfo && serverInfo.ai_ready) ? '大模型已连接' : '局域网推送模式';
-
-        var html = '';
-        for (var i = 0; i < list.length; i++) {
-          var m = list[i];
-          var cls = m.role === 'user' ? 'msg user' : 'msg';
-          html +=
-            '<div class="' + cls + '">' +
-              '<div class="msg-head"><span class="msg-sender">' + esc(m.sender || 'AI') + '</span><span>' + esc(m.time || '') + '</span></div>' +
-              '<div class="msg-body">' + esc(m.content) + '</div>' +
-            '</div>';
-        }
-        feed.innerHTML = html;
-        if (list.length !== lastMsgCount) {
-          lastMsgCount = list.length;
-          feed.scrollTop = feed.scrollHeight;
-        }
-      }
-
-      var CLIENT_UI_VERSION = 4;
+      updateClocks();
+      setInterval(updateClocks, 1000);
 
       function applyDisplay(display) {
         var scale = (display && Number(display.scale)) ? Number(display.scale) : 1.0;
@@ -795,21 +679,229 @@
         app.style.transform = 'scale(' + scale + ')';
         app.style.webkitTransformOrigin = '0 0';
         app.style.transformOrigin = '0 0';
-        var basePadV = vw <= 1150 ? 12 : 20;
-        var basePadH = vw <= 1150 ? 16 : 28;
+        var basePadV = vw <= 1150 ? 10 : 18;
+        var basePadH = vw <= 1150 ? 14 : 24;
         app.style.padding = (basePadV + overscan) + 'px ' + (basePadH + overscan) + 'px ' + (basePadV + overscan) + 'px';
-
-        var txt = document.getElementById('connText');
-        if (txt) {
-          txt.textContent = '实时同步中 · 比例 ' + Math.round(scale * 100) + '%';
-        }
       }
 
       window.addEventListener('resize', function () {
-        if (currentState && currentState.display) {
-          applyDisplay(currentState.display);
-        }
+        if (currentState && currentState.display) applyDisplay(currentState.display);
       });
+
+      function applyMode(mode) {
+        var btns = document.querySelectorAll('.mode-tab');
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].className = 'mode-tab' + (btns[i].getAttribute('data-mode') === mode ? ' active' : '');
+        }
+
+        var mainStage = document.getElementById('mainStage');
+        var frameStage = document.getElementById('frameStage');
+        var videoStage = document.getElementById('videoStage');
+        var focusStage = document.getElementById('focusStage');
+        var tickerBar = document.getElementById('tickerBar');
+        var vid = document.getElementById('dailyVideo');
+
+        mainStage.className = 'stage hidden';
+        frameStage.className = 'frame-stage hidden';
+        videoStage.className = 'video-stage hidden';
+        focusStage.className = 'focus-stage hidden';
+        tickerBar.className = (mode === 'frame') ? 'ticker-bar hidden' : 'ticker-bar';
+
+        if (mode !== 'video' && vid && !vid.paused) {
+          try { vid.pause(); } catch (e) {}
+        }
+
+        if (mode === 'overview' || mode === 'news' || mode === 'chat') {
+          mainStage.className = 'stage mode-' + mode;
+        } else if (mode === 'frame') {
+          frameStage.className = 'frame-stage';
+        } else if (mode === 'video') {
+          videoStage.className = 'video-stage';
+        } else if (mode === 'focus') {
+          focusStage.className = 'focus-stage';
+        }
+      }
+
+      function renderTicker(state) {
+        var w = state.weather;
+        if (w) {
+          document.getElementById('weatherMain').textContent = (w.icon || '🌤') + ' ' + w.city + ' ' + w.temp + '°C ' + w.desc;
+          var sub = '';
+          if (w.low !== null && w.high !== null) sub += w.low + '~' + w.high + '°C';
+          if (w.rain_prob) sub += ' · 降雨 ' + w.rain_prob + '%';
+          document.getElementById('weatherSub').textContent = sub;
+          document.getElementById('frameWeather').textContent = (w.icon || '🌤') + ' ' + w.city + ' ' + w.temp + '°C · ' + w.desc;
+        }
+
+        var quotes = state.quotes || [];
+        var qEl = document.getElementById('quotesStrip');
+        if (quotes.length > 0) {
+          var qHtml = '';
+          for (var i = 0; i < quotes.length; i++) {
+            var q = quotes[i];
+            var up = Number(q.change_pct) >= 0;
+            var sign = up ? '+' : '';
+            qHtml += '<span class="quote-chip"><span class="q-sym">' + esc(q.symbol) + '</span>$' + esc(q.price) +
+              '<span class="' + (up ? 'q-up' : 'q-dn') + '">' + sign + esc(q.change_pct) + '%</span></span>';
+          }
+          qEl.innerHTML = qHtml;
+        }
+
+        var h = state.health;
+        if (h) {
+          var pDot = h.proxy_ok ? '<span class="h-dot"></span>' : '<span class="h-dot bad"></span>';
+          document.getElementById('healthPill').innerHTML = pDot + (h.proxy_ok ? '代理正常' : '代理离线') + ' · 余 ' + esc(h.disk_free_gb) + 'GB';
+        }
+      }
+
+      function renderNews(news) {
+        if (!news) return;
+        document.getElementById('newsDateMeta').textContent = (news.date || '') + ' · ' + (news.item_count || '自动同步');
+        document.getElementById('newsHeadline').textContent = news.short_title || news.title || '每日科技动态简报';
+        document.getElementById('frameQuote').textContent = '今日看点：' + (news.short_title || news.title || '');
+        document.getElementById('videoHeadline').textContent = news.short_title || '今日 60 秒科技简报';
+
+        var tabs = document.querySelectorAll('[data-tab]');
+        for (var i = 0; i < tabs.length; i++) {
+          tabs[i].className = 'subtab' + (tabs[i].getAttribute('data-tab') === activeNewsTab ? ' active' : '');
+        }
+
+        var listEl = document.getElementById('newsList');
+        var insightEl = document.getElementById('insightCard');
+        var hlHtml = '';
+        var hl = news.highlights || [];
+        for (var x = 0; x < hl.length; x++) {
+          hlHtml += '<li class="news-item"><span class="news-num">' + (x + 1) + '</span><span>' + esc(hl[x]) + '</span></li>';
+        }
+        document.getElementById('videoHighlights').innerHTML = hlHtml || '<li class="news-item">暂无今日要点</li>';
+
+        if (activeNewsTab === 'insight') {
+          listEl.className = 'news-list hidden';
+          insightEl.className = 'insight-card';
+          insightEl.textContent = news.insight || '暂无今日关联观察。';
+          return;
+        }
+        listEl.className = 'news-list';
+        insightEl.className = 'insight-card hidden';
+
+        if (activeNewsTab === 'highlights') {
+          listEl.innerHTML = hlHtml || '<li class="news-item">暂无核心要点</li>';
+        } else {
+          var items = news[activeNewsTab] || [];
+          var html = '';
+          for (var j = 0; j < items.length; j++) {
+            html += '<li class="news-item"><span class="news-tag">' + esc(items[j].tag) + '</span><span>' + esc(items[j].text) + '</span></li>';
+          }
+          listEl.innerHTML = html || '<li class="news-item">暂无该栏目内容</li>';
+        }
+      }
+
+      function renderTasksAndAgenda(state) {
+        var rBtns = document.querySelectorAll('[data-rtab]');
+        for (var r = 0; r < rBtns.length; r++) {
+          rBtns[r].className = 'subtab' + (rBtns[r].getAttribute('data-rtab') === activeRightTab ? ' active' : '');
+        }
+        var tListEl = document.getElementById('taskList');
+        var aListEl = document.getElementById('agendaList');
+        tListEl.className = activeRightTab === 'tasks' ? 'task-list' : 'task-list hidden';
+        aListEl.className = activeRightTab === 'agenda' ? 'task-list' : 'task-list hidden';
+
+        var tasks = state.tasks || [];
+        var labels = { done: '已完成', running: '进行中', queued: '等待中', error: '异常' };
+        var tHtml = '';
+        for (var i = 0; i < tasks.length; i++) {
+          var t = tasks[i];
+          var pct = Math.max(0, Math.min(100, Number(t.progress) || 0));
+          var st = t.status || 'running';
+          tHtml += '<div class="task-row"><div class="task-top"><span class="task-title">' + esc(t.title) +
+            '</span><span class="task-pct ' + esc(st) + '">' + (labels[st] || st) + ' ' + pct + '%</span></div>' +
+            '<div class="bar-track"><div class="bar-fill ' + esc(st) + '" style="width:' + pct + '%"></div></div>' +
+            '<div class="task-detail"><span>' + esc(t.detail || '') + '</span><span>' + esc(t.updated_at || '') + '</span></div></div>';
+        }
+        tListEl.innerHTML = tHtml || '<div class="task-row">暂无任务</div>';
+
+        var agenda = state.agenda_merged || state.agenda || [];
+        var aHtml = '';
+        for (var k = 0; k < agenda.length; k++) {
+          var ev = agenda[k];
+          aHtml += '<div class="agenda-row"><span class="agenda-time">' + esc(ev.time) + '</span><span class="agenda-title">' + esc(ev.title) + '</span></div>';
+        }
+        var emptyAgenda = '<div class="agenda-row"><span class="agenda-time">--:--</span><span class="agenda-title">今日暂无日程，可在手机遥控页添加</span></div>';
+        aListEl.innerHTML = aHtml || emptyAgenda;
+        document.getElementById('focusAgendaList').innerHTML = aHtml || emptyAgenda;
+        document.getElementById('focusAgendaCount').textContent = agenda.length + ' 项';
+      }
+
+      function renderMessages(messages, serverInfo) {
+        var feed = document.getElementById('chatFeed');
+        var list = messages || [];
+        document.getElementById('aiStatusMeta').textContent = (serverInfo && serverInfo.ai_ready) ? '大模型已连接' : '局域网推送模式';
+        var html = '';
+        for (var i = 0; i < list.length; i++) {
+          var m = list[i];
+          html += '<div class="' + (m.role === 'user' ? 'msg user' : 'msg') + '">' +
+            '<div class="msg-head"><span class="msg-sender">' + esc(m.sender || 'AI') + '</span><span>' + esc(m.time || '') + '</span></div>' +
+            '<div class="msg-body">' + esc(m.content) + '</div></div>';
+        }
+        feed.innerHTML = html;
+        if (list.length !== lastMsgCount) {
+          lastMsgCount = list.length;
+          feed.scrollTop = feed.scrollHeight;
+        }
+      }
+
+      function renderFramePhoto(state) {
+        var photos = (state && state.photos) ? state.photos : [];
+        var img = document.getElementById('frameImg');
+        var tip = document.getElementById('frameTip');
+        if (photos.length === 0) {
+          img.className = 'frame-img hidden';
+          tip.className = 'frame-empty-tip';
+          return;
+        }
+        tip.className = 'frame-empty-tip hidden';
+        if (photoIndex >= photos.length) photoIndex = 0;
+        var nextSrc = '/photos/' + encodeURIComponent(photos[photoIndex]);
+        if (img.getAttribute('data-src') !== nextSrc) {
+          img.setAttribute('data-src', nextSrc);
+          img.src = nextSrc;
+        }
+        img.className = 'frame-img';
+      }
+
+      function renderVideo(state) {
+        var v = state.video || {};
+        var vidEl = document.getElementById('dailyVideo');
+        var statusEl = document.getElementById('videoStatus');
+        document.getElementById('videoMeta').textContent = v.date ? (v.date + ' · ' + v.size_mb + 'MB') : '等待缓存';
+
+        if (v.ready) {
+          statusEl.className = 'video-status hidden';
+          vidEl.className = '';
+          if (currentVideoDate !== v.date) {
+            currentVideoDate = v.date;
+            vidEl.src = '/api/video/latest?d=' + encodeURIComponent(v.date);
+            if (state.mode === 'video') {
+              try { vidEl.play(); } catch (e) {}
+            }
+          }
+        } else {
+          vidEl.className = 'hidden';
+          statusEl.className = 'video-status';
+          statusEl.textContent = v.downloading
+            ? '正在通过 Mac 代理高速下载今日 60 秒配音短视频，请稍候...'
+            : '正在等待同步今日简报视频（可在手机遥控页点「刷新简报」）';
+        }
+      }
+
+      function setConnected(ok) {
+        var dot = document.getElementById('connDot');
+        var txt = document.getElementById('connText');
+        dot.className = ok ? 'dot' : 'dot offline';
+        var pct = (currentState && currentState.display && currentState.display.scale)
+          ? Math.round(Number(currentState.display.scale) * 100) : 100;
+        txt.textContent = ok ? ('实时同步中 · 比例 ' + pct + '%') : '重新连接中...';
+      }
 
       function renderAll(state) {
         if (!state) return;
@@ -820,22 +912,15 @@
         currentState = state;
         applyDisplay(state.display);
         applyMode(state.mode || 'overview');
+        renderTicker(state);
         renderNews(state.news);
-        renderTasks(state.tasks);
+        renderTasksAndAgenda(state);
         renderMessages(state.messages, state.server);
+        renderFramePhoto(state);
+        renderVideo(state);
         if (state.server && state.server.remote_url) {
           document.getElementById('remoteUrl').textContent = state.server.remote_url;
         }
-      }
-
-      function setConnected(ok) {
-        var dot = document.getElementById('connDot');
-        var txt = document.getElementById('connText');
-        dot.className = ok ? 'dot' : 'dot offline';
-        var pct = (currentState && currentState.display && currentState.display.scale)
-          ? Math.round(Number(currentState.display.scale) * 100)
-          : 75;
-        txt.textContent = ok ? ('实时同步中 · 比例 ' + pct + '%') : '重新连接中...';
       }
 
       function fetchStateXHR() {
@@ -844,10 +929,7 @@
         xhr.onreadystatechange = function () {
           if (xhr.readyState === 4) {
             if (xhr.status === 200) {
-              try {
-                renderAll(JSON.parse(xhr.responseText));
-                setConnected(true);
-              } catch (e) {}
+              try { renderAll(JSON.parse(xhr.responseText)); setConnected(true); } catch (e) {}
             } else {
               setConnected(false);
             }
@@ -868,23 +950,31 @@
         postJSON('/api/mode', { mode: mode });
       }
 
-      var modeBtns = document.querySelectorAll('.mode-tab');
-      for (var i = 0; i < modeBtns.length; i++) {
+      var mBtns = document.querySelectorAll('.mode-tab');
+      for (var i = 0; i < mBtns.length; i++) {
         (function (btn) {
-          btn.addEventListener('click', function () {
-            switchMode(btn.getAttribute('data-mode'));
-          });
-        })(modeBtns[i]);
+          btn.addEventListener('click', function () { switchMode(btn.getAttribute('data-mode')); });
+        })(mBtns[i]);
       }
 
-      var subBtns = document.querySelectorAll('.subtab');
-      for (var j = 0; j < subBtns.length; j++) {
+      var sBtns = document.querySelectorAll('[data-tab]');
+      for (var j = 0; j < sBtns.length; j++) {
         (function (btn) {
           btn.addEventListener('click', function () {
             activeNewsTab = btn.getAttribute('data-tab');
             if (currentState) renderNews(currentState.news);
           });
-        })(subBtns[j]);
+        })(sBtns[j]);
+      }
+
+      var rBtns = document.querySelectorAll('[data-rtab]');
+      for (var k = 0; k < rBtns.length; k++) {
+        (function (btn) {
+          btn.addEventListener('click', function () {
+            activeRightTab = btn.getAttribute('data-rtab');
+            if (currentState) renderTasksAndAgenda(currentState);
+          });
+        })(rBtns[k]);
       }
 
       window.addEventListener('keydown', function (e) {
@@ -893,26 +983,33 @@
         if (key === '1' || code === 49) switchMode('overview');
         else if (key === '2' || code === 50) switchMode('news');
         else if (key === '3' || code === 51) switchMode('chat');
+        else if (key === '4' || code === 52) switchMode('frame');
+        else if (key === '5' || code === 53) switchMode('video');
+        else if (key === '6' || code === 54) switchMode('focus');
         else if (key === 'ArrowRight' || code === 39) {
-          var nextIdx = (NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length;
-          activeNewsTab = NEWS_TABS[nextIdx];
+          activeNewsTab = NEWS_TABS[(NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length];
           if (currentState) renderNews(currentState.news);
         } else if (key === 'ArrowLeft' || code === 37) {
-          var prevIdx = (NEWS_TABS.indexOf(activeNewsTab) - 1 + NEWS_TABS.length) % NEWS_TABS.length;
-          activeNewsTab = NEWS_TABS[prevIdx];
+          activeNewsTab = NEWS_TABS[(NEWS_TABS.indexOf(activeNewsTab) - 1 + NEWS_TABS.length) % NEWS_TABS.length];
           if (currentState) renderNews(currentState.news);
         }
       });
 
+      // 相框照片每 15 秒轮播，简报每 45 秒轮播
       setInterval(function () {
-        if (!currentState || currentState.mode === 'chat') return;
-        var nextIdx = (NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length;
-        activeNewsTab = NEWS_TABS[nextIdx];
+        if (currentState && currentState.photos && currentState.photos.length > 1) {
+          photoIndex = (photoIndex + 1) % currentState.photos.length;
+          renderFramePhoto(currentState);
+        }
+      }, 15000);
+
+      setInterval(function () {
+        if (!currentState || currentState.mode !== 'overview') return;
+        activeNewsTab = NEWS_TABS[(NEWS_TABS.indexOf(activeNewsTab) + 1) % NEWS_TABS.length];
         renderNews(currentState.news);
       }, 45000);
 
       fetchStateXHR();
-
       if (typeof EventSource !== 'undefined') {
         try {
           var es = new EventSource('/api/events');
@@ -920,12 +1017,9 @@
             setConnected(true);
             try { renderAll(JSON.parse(ev.data)); } catch (e) {}
           });
-          es.onerror = function () {
-            setConnected(false);
-          };
+          es.onerror = function () { setConnected(false); };
         } catch (e) {}
       }
-
       setInterval(fetchStateXHR, 2000);
     })();
   </script>

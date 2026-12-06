@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 电视遥控端</title>
+  <title>AI 电视遥控总控台</title>
   <style>
     :root {
       --bg: #0f1217;
@@ -24,58 +24,46 @@
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
-      padding: 18px 16px 40px;
+      padding: 18px 16px 48px;
       max-width: 640px;
       margin: 0 auto;
       line-height: 1.5;
     }
 
     header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-      padding-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
     h1 { font-size: 20px; font-weight: 700; }
-    .sub { font-size: 13px; color: var(--muted); }
+    .sub { font-size: 12px; color: var(--muted); }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
+      padding: 15px;
+      margin-bottom: 14px;
     }
 
     .card-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--amber);
-      letter-spacing: 0.05em;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-size: 14px; font-weight: 700; color: var(--amber);
+      letter-spacing: 0.04em; margin-bottom: 11px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
 
-    .btn-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
+    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .btn-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .row { display: flex; gap: 8px; align-items: center; }
 
     button {
       appearance: none;
       border: 1px solid var(--border);
       background: var(--card-alt);
       color: var(--text);
-      font-size: 14px;
-      font-weight: 600;
-      padding: 10px 12px;
-      border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      padding: 10px 10px; border-radius: 10px;
       cursor: pointer;
     }
 
@@ -85,184 +73,195 @@
       color: var(--amber);
     }
 
-    button.primary {
-      background: var(--amber);
-      border-color: var(--amber);
-      color: #111317;
-    }
+    button.primary { background: var(--amber); border-color: var(--amber); color: #111317; }
+    button.green { background: var(--emerald); border-color: var(--emerald); color: #0b1612; }
+    button.ghost { background: transparent; font-size: 12px; padding: 5px 9px; color: var(--muted); }
 
-    button.ghost {
-      background: transparent;
-      font-size: 13px;
-      padding: 6px 10px;
-      color: var(--muted);
-    }
-
-    textarea, input[type="text"] {
+    textarea, input[type="text"], input[type="time"] {
       width: 100%;
       background: var(--card-alt);
       border: 1px solid var(--border);
       border-radius: 10px;
       color: var(--text);
-      padding: 11px 12px;
-      font-size: 15px;
-      font-family: inherit;
+      padding: 10px 12px;
+      font-size: 14px; font-family: inherit;
       outline: none;
     }
 
-    textarea:focus, input[type="text"]:focus {
-      border-color: var(--amber);
-    }
+    textarea:focus, input:focus { border-color: var(--amber); }
 
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 10px 0 12px;
-    }
-
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0 10px; }
     .chip {
-      font-size: 13px;
-      padding: 6px 10px;
-      border-radius: 99px;
+      font-size: 12px; padding: 5px 10px; border-radius: 99px;
       background: rgba(92, 164, 242, 0.12);
       border: 1px solid rgba(92, 164, 242, 0.28);
       color: var(--blue);
     }
 
-    .actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .actions button { flex: 1; }
-
-    .task-item {
+    .item-box {
       background: var(--card-alt);
       border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
-    }
-
-    .task-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      padding: 10px 12px;
       margin-bottom: 8px;
-      font-size: 14px;
-      font-weight: 600;
     }
 
-    .task-controls {
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .item-head {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 8px; font-size: 14px; font-weight: 600;
     }
 
-    .task-controls input[type="range"] {
-      flex: 1;
-      accent-color: var(--amber);
-    }
+    .slider-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--amber); }
 
-    .form-grid {
-      display: grid;
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+    .photo-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;
+    }
+    .photo-thumb {
+      position: relative; aspect-ratio: 16/10; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); background: #0c0e12;
+    }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del {
+      position: absolute; top: 4px; right: 4px;
+      background: rgba(0,0,0,0.72); color: #fff; border: 0;
+      padding: 2px 6px; border-radius: 6px; font-size: 11px;
     }
 
     .toast {
-      position: fixed;
-      bottom: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #232a36;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 9px 16px;
-      border-radius: 99px;
-      font-size: 13px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #232a36; border: 1px solid var(--border); color: var(--text);
+      padding: 9px 16px; border-radius: 99px; font-size: 13px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 99;
     }
-
     .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1>AI 电视遥控端</h1>
+      <h1>AI 电视遥控总控台</h1>
       <div class="sub" id="statusSub">连接大屏服务中...</div>
     </div>
-    <button class="ghost" id="refreshNewsBtn">刷新简报</button>
+    <div class="row">
+      <button class="ghost" id="refreshWidgetsBtn">刷行情</button>
+      <button class="ghost" id="refreshNewsBtn">刷简报</button>
+    </div>
   </header>
 
+  <!-- 1. 6大电视模式切换 -->
   <section class="card">
     <div class="card-title">
-      <span>切换电视大屏模式</span>
-      <a href="/" style="color: var(--blue); font-size: 13px; text-decoration: none;">打开大屏预览 ↗</a>
+      <span>切换电视显示模式</span>
+      <a href="/" style="color: var(--blue); font-size: 12px; text-decoration: none;">电脑大屏预览 ↗</a>
     </div>
-    <div class="btn-row">
-      <button data-mode="overview">总览大屏</button>
-      <button data-mode="news">全屏简报</button>
-      <button data-mode="chat">全屏对话</button>
+    <div class="btn-grid-3">
+      <button data-mode="overview">1 总览大屏</button>
+      <button data-mode="news">2 全屏简报</button>
+      <button data-mode="chat">3 AI 对话</button>
+      <button data-mode="frame">4 电子相框</button>
+      <button data-mode="video">5 每日视频</button>
+      <button data-mode="focus">6 专注时钟</button>
     </div>
   </section>
 
+  <!-- 2. 专注番茄钟 -->
   <section class="card">
     <div class="card-title">
-      <span>电视显示比例与防切边</span>
-      <span id="scaleValText" style="font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;">75%</span>
+      <span>巨幕番茄专注钟</span>
+      <span id="timerMeta" style="font-size: 12px; color: var(--text);">25:00</span>
     </div>
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;">
-      <button class="scale-preset" data-scale="0.65">65% 紧凑</button>
-      <button class="scale-preset" data-scale="0.75">75% 推荐</button>
-      <button class="scale-preset" data-scale="0.90">90% 舒展</button>
-      <button class="scale-preset" data-scale="1.00">100% 原始</button>
-    </div>
-    <div class="task-controls" style="margin-bottom: 10px;">
-      <span style="font-size: 13px; color: var(--muted); min-width: 64px;">缩放比例</span>
-      <input type="range" id="scaleSlider" min="55" max="115" step="5" value="75" />
-    </div>
-    <div class="task-controls">
-      <span style="font-size: 13px; color: var(--muted); min-width: 64px;">四周留边</span>
-      <input type="range" id="overscanSlider" min="0" max="48" step="4" value="0" />
-      <span id="overscanValText" style="min-width: 40px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums;">0px</span>
+    <input type="text" id="timerLabel" placeholder="本次专注目标（如：阅读、写代码、复盘）" value="深度专注" style="margin-bottom: 9px;" />
+    <div class="btn-grid-4">
+      <button class="primary" onclick="startTimer(25)">25 分钟</button>
+      <button onclick="startTimer(45)">45 分钟</button>
+      <button onclick="ctrlTimer('pause')">暂停</button>
+      <button onclick="ctrlTimer('reset')">重置</button>
     </div>
   </section>
 
+  <!-- 3. 客厅电子相框照片上传 -->
   <section class="card">
     <div class="card-title">
-      <span>向电视大屏发 AI 提问 / 播报</span>
-      <span style="display: flex; align-items: center; gap: 8px;">
+      <span>电子相框照片（直传上电视）</span>
+      <span id="photoCount" style="font-size: 12px; color: var(--muted);">0 张</span>
+    </div>
+    <div class="row">
+      <input type="file" id="photoInput" accept="image/*" multiple style="flex:1; font-size:13px; color: var(--muted);" />
+      <button class="green" id="uploadPhotoBtn">传上电视</button>
+    </div>
+    <div class="photo-grid" id="photoGrid"></div>
+  </section>
+
+  <!-- 4. 天气城市 & 今日日程 -->
+  <section class="card">
+    <div class="card-title">
+      <span>天气城市 &amp; 今日日程</span>
+      <span id="weatherInfo" style="font-size: 12px; color: var(--muted);">--</span>
+    </div>
+    <div class="row" style="margin-bottom: 12px;">
+      <input type="text" id="cityInput" placeholder="输入城市（如：上海、深圳、北京、杭州）" />
+      <button class="primary" id="saveCityBtn" style="white-space: nowrap;">切城市</button>
+    </div>
+    <div id="agendaContainer"></div>
+    <div class="row" style="margin-top: 8px;">
+      <input type="time" id="agendaTime" value="15:00" style="width: 112px; flex-shrink: 0;" />
+      <input type="text" id="agendaTitle" placeholder="新增今日日程提醒..." />
+      <button class="primary" id="addAgendaBtn" style="white-space: nowrap;">添加</button>
+    </div>
+  </section>
+
+  <!-- 5. AI 提问 / 大屏播报 -->
+  <section class="card">
+    <div class="card-title">
+      <span>向电视发 AI 提问 / 播报</span>
+      <span class="row">
         <span id="aiBadge" style="font-size: 12px; color: var(--muted);">--</span>
         <button class="ghost" id="clearChatBtn">清空</button>
       </span>
     </div>
     <textarea id="promptInput" rows="3" placeholder="输入问题，AI 回答将实时呈现在小米电视上..."></textarea>
     <div class="chips">
-      <button class="chip" data-q="用 3 句话总结今天英伟达和黄仁勋的核心风险与看点">总结英伟达今日看点</button>
+      <button class="chip" data-q="用 3 句话总结今天英伟达和黄仁勋的核心看点">英伟达今日看点</button>
       <button class="chip" data-q="今天马斯克、特斯拉和 SpaceX 有哪些重点进展？">马斯克今日重点</button>
-      <button class="chip" data-q="帮我规划今晚 2 小时的高效工作清单">今晚工作清单</button>
+      <button class="chip" data-q="结合今天的科技新闻给我 3 条投资观察思路">科技观察思路</button>
     </div>
-    <div class="actions">
-      <button class="primary" id="askAiBtn">发给 AI 并投到大屏</button>
-      <button id="pushNoteBtn">仅推送文字到电视</button>
+    <div class="row" style="margin-top: 8px;">
+      <button class="primary" id="askAiBtn" style="flex:1;">发给 AI 并投到大屏</button>
+      <button id="pushNoteBtn" style="flex:1;">仅推送文字播报</button>
     </div>
   </section>
 
+  <!-- 6. 任务进度 -->
   <section class="card">
-    <div class="card-title"><span>任务进度卡片管理</span></div>
+    <div class="card-title"><span>任务进度卡片</span></div>
     <div id="tasksContainer"></div>
-    <div class="form-grid">
-      <input type="text" id="newTaskTitle" placeholder="新增任务标题（如：视频号晚间视频剪辑）" />
-      <input type="text" id="newTaskDetail" placeholder="一句话进度说明（可选）" />
+    <div style="display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);">
+      <input type="text" id="newTaskTitle" placeholder="新增任务标题" />
+      <input type="text" id="newTaskDetail" placeholder="进度说明（可选）" />
       <button class="primary" id="addTaskBtn">添加到电视大屏</button>
+    </div>
+  </section>
+
+  <!-- 7. 显示比例与防切边 -->
+  <section class="card">
+    <div class="card-title">
+      <span>电视显示比例与防切边</span>
+      <span id="scaleValText" style="font-size: 13px; color: var(--text);">100%</span>
+    </div>
+    <div class="btn-grid-4" style="margin-bottom: 8px;">
+      <button class="scale-preset" data-scale="0.80">80%</button>
+      <button class="scale-preset" data-scale="0.90">90%</button>
+      <button class="scale-preset" data-scale="1.00">100% 标准</button>
+      <button class="scale-preset" data-scale="1.10">110% 大字</button>
+    </div>
+    <div class="slider-row">
+      <span style="font-size: 12px; color: var(--muted); min-width: 56px;">缩放比例</span>
+      <input type="range" id="scaleSlider" min="60" max="125" step="5" value="100" />
+    </div>
+    <div class="slider-row">
+      <span style="font-size: 12px; color: var(--muted); min-width: 56px;">四周留边</span>
+      <input type="range" id="overscanSlider" min="0" max="48" step="4" value="0" />
+      <span id="overscanValText" style="min-width: 38px; text-align: right; font-size: 12px;">0px</span>
     </div>
   </section>
 
@@ -281,19 +280,70 @@
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
+    function fmtSec(sec) {
+      sec = Math.max(0, Math.floor(Number(sec) || 0));
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+
     async function loadState() {
       const res = await fetch('/api/state');
       const state = await res.json();
-      document.getElementById('statusSub').textContent =
-        `大屏地址：${state.server?.tv_url || location.origin}`;
-      document.getElementById('aiBadge').textContent =
-        state.server?.ai_ready ? 'AI 模型已就绪' : '未配 Key（简报/广播模式）';
+      document.getElementById('statusSub').textContent = `大屏地址：${state.server?.tv_url || location.origin}`;
+      document.getElementById('aiBadge').textContent = state.server?.ai_ready ? 'AI 已就绪' : '简报/广播模式';
 
       document.querySelectorAll('[data-mode]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.mode === state.mode);
       });
 
-      const scale = Number(state.display?.scale ?? 0.75);
+      if (state.weather) {
+        document.getElementById('weatherInfo').textContent = `${state.weather.icon || ''} ${state.weather.city} ${state.weather.temp}°C ${state.weather.desc}`;
+        if (!document.getElementById('cityInput').value) {
+          document.getElementById('cityInput').value = state.weather.city || '';
+        }
+      }
+
+      if (state.timer) {
+        document.getElementById('timerMeta').textContent = `${fmtSec(state.timer.remaining_sec)} ${state.timer.running ? '· 运行中' : '· 已暂停'}`;
+      }
+
+      // Photos
+      const photos = state.photos || [];
+      document.getElementById('photoCount').textContent = `${photos.length} 张`;
+      document.getElementById('photoGrid').innerHTML = photos.slice(0, 9).map(name => `
+        <div class="photo-thumb">
+          <img src="/photos/${encodeURIComponent(name)}" alt="" loading="lazy" />
+          <button class="photo-del" onclick="delPhoto('${esc(name)}')">✕</button>
+        </div>
+      `).join('');
+
+      // Agenda
+      const agenda = state.agenda_merged || state.agenda || [];
+      document.getElementById('agendaContainer').innerHTML = agenda.map(ev => `
+        <div class="item-box">
+          <div class="item-head">
+            <span><strong style="color: var(--emerald); margin-right: 8px;">${esc(ev.time)}</strong>${esc(ev.title)}</span>
+            ${ev.source === 'gcal' ? '<span style="font-size:11px;color:var(--muted);">日历</span>' : `<button class="ghost" onclick="delAgenda('${esc(ev.id)}')" style="color:var(--danger);">删除</button>`}
+          </div>
+        </div>
+      `).join('');
+
+      // Tasks
+      document.getElementById('tasksContainer').innerHTML = (state.tasks || []).map(t => `
+        <div class="item-box">
+          <div class="item-head">
+            <span>${esc(t.title)}</span>
+            <button class="ghost" onclick="delTask('${esc(t.id)}')" style="color: var(--danger);">删除</button>
+          </div>
+          <div class="slider-row">
+            <input type="range" min="0" max="100" value="${t.progress}"
+              onchange="updateTaskProgress('${esc(t.id)}', '${esc(t.title)}', '${esc(t.detail)}', this.value)" />
+            <span style="min-width: 40px; text-align: right; font-size: 13px;">${t.progress}%</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Display scale
+      const scale = Number(state.display?.scale ?? 1.0);
       const overscan = Number(state.display?.overscan ?? 0);
       const scalePct = Math.round(scale * 100);
       document.getElementById('scaleSlider').value = scalePct;
@@ -303,21 +353,39 @@
       document.querySelectorAll('.scale-preset').forEach(btn => {
         btn.classList.toggle('active', Math.abs(Number(btn.dataset.scale) - scale) < 0.02);
       });
+    }
 
-      const container = document.getElementById('tasksContainer');
-      container.innerHTML = (state.tasks || []).map(t => `
-        <div class="task-item">
-          <div class="task-head">
-            <span>${esc(t.title)}</span>
-            <button class="ghost" onclick="delTask('${esc(t.id)}')" style="color: var(--danger);">删除</button>
-          </div>
-          <div class="task-controls">
-            <input type="range" min="0" max="100" value="${t.progress}"
-              onchange="updateTaskProgress('${esc(t.id)}', '${esc(t.title)}', '${esc(t.detail)}', this.value)" />
-            <span style="min-width: 44px; text-align: right; font-variant-numeric: tabular-nums;">${t.progress}%</span>
-          </div>
-        </div>
-      `).join('');
+    async function startTimer(minutes) {
+      const label = document.getElementById('timerLabel').value.trim() || '深度专注';
+      await fetch('/api/timer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start', minutes, label, switch_mode: true })
+      });
+      showToast(`已切到巨幕专注钟（${minutes} 分钟）`);
+      loadState();
+    }
+
+    async function ctrlTimer(action) {
+      await fetch('/api/timer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      showToast(action === 'pause' ? '已暂停专注钟' : '已重置专注钟');
+      loadState();
+    }
+
+    async function delPhoto(name) {
+      await fetch(`/api/photos/${encodeURIComponent(name)}`, { method: 'DELETE' });
+      showToast('已删除相框照片');
+      loadState();
+    }
+
+    async function delAgenda(id) {
+      await fetch(`/api/agenda/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      showToast('已删除日程');
+      loadState();
     }
 
     async function updateTaskProgress(id, title, detail, val) {
@@ -334,7 +402,7 @@
 
     async function delTask(id) {
       await fetch(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      showToast('已从大屏移除任务');
+      showToast('已删除任务');
       loadState();
     }
 
@@ -345,15 +413,74 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ mode: btn.dataset.mode })
         });
-        showToast('已切换小米电视画面');
+        showToast('已切换电视模式');
         loadState();
       });
     });
 
-    document.querySelectorAll('.chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.getElementById('promptInput').value = btn.dataset.q;
+    document.getElementById('uploadPhotoBtn').addEventListener('click', async () => {
+      const files = document.getElementById('photoInput').files;
+      if (!files || !files.length) { showToast('请先选择照片'); return; }
+      const btn = document.getElementById('uploadPhotoBtn');
+      btn.disabled = true; btn.textContent = '上传中...';
+      try {
+        for (const f of files) {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(f);
+          });
+          await fetch('/api/photos/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ filename: f.name, data: dataUrl })
+          });
+        }
+        document.getElementById('photoInput').value = '';
+        await fetch('/api/mode', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'frame' })
+        });
+        showToast(`已上传 ${files.length} 张照片并切到相框模式`);
+        loadState();
+      } finally {
+        btn.disabled = false; btn.textContent = '传上电视';
+      }
+    });
+
+    document.getElementById('saveCityBtn').addEventListener('click', async () => {
+      const city = document.getElementById('cityInput').value.trim();
+      if (!city) return;
+      showToast(`正在获取 ${city} 天气...`);
+      const res = await fetch('/api/weather', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city })
       });
+      const data = await res.json();
+      showToast(data.ok ? `已切换天气城市：${data.weather.city}` : '获取天气失败');
+      loadState();
+    });
+
+    document.getElementById('addAgendaBtn').addEventListener('click', async () => {
+      const time = document.getElementById('agendaTime').value;
+      const titleEl = document.getElementById('agendaTitle');
+      const title = titleEl.value.trim();
+      if (!title) return;
+      await fetch('/api/agenda', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ time, title })
+      });
+      titleEl.value = '';
+      showToast('日程已同步到电视');
+      loadState();
+    });
+
+    document.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => { document.getElementById('promptInput').value = btn.dataset.q; });
     });
 
     document.getElementById('askAiBtn').addEventListener('click', async () => {
@@ -361,8 +488,7 @@
       const prompt = input.value.trim();
       if (!prompt) return;
       const btn = document.getElementById('askAiBtn');
-      btn.disabled = true;
-      btn.textContent = 'AI 生成中...';
+      btn.disabled = true; btn.textContent = 'AI 生成中...';
       try {
         await fetch('/api/chat', {
           method: 'POST',
@@ -370,10 +496,9 @@
           body: JSON.stringify({ prompt, sender: '手机遥控' })
         });
         input.value = '';
-        showToast('AI 回复已推送到电视');
+        showToast('AI 回复已推送上电视');
       } finally {
-        btn.disabled = false;
-        btn.textContent = '发给 AI 并投到大屏';
+        btn.disabled = false; btn.textContent = '发给 AI 并投到大屏';
       }
     });
 
@@ -400,17 +525,22 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, detail: detailEl.value.trim() || '正在执行', status: 'running', progress: 20 })
       });
-      titleEl.value = '';
-      detailEl.value = '';
+      titleEl.value = ''; detailEl.value = '';
       showToast('任务已同步到电视');
       loadState();
     });
 
     document.getElementById('refreshNewsBtn').addEventListener('click', async () => {
-      showToast('正在从 GitHub 拉取最新简报...');
+      showToast('正在拉取最新简报与短视频...');
       const res = await fetch('/api/news/refresh', { method: 'POST' });
       const data = await res.json();
-      showToast(data.ok ? `已同步 ${data.date} 简报` : '刷新失败，请检查网络/代理');
+      showToast(data.ok ? `已同步 ${data.date} 简报` : '刷新失败');
+    });
+
+    document.getElementById('refreshWidgetsBtn').addEventListener('click', async () => {
+      await fetch('/api/widgets/refresh', { method: 'POST' });
+      showToast('已触发天气与美股行情刷新');
+      setTimeout(loadState, 2500);
     });
 
     document.getElementById('clearChatBtn').addEventListener('click', async () => {

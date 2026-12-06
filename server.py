@@ -1,42 +1,50 @@
 #!/usr/bin/env python3
 """
-AI TV Display Server — 专为小米电视 + Mac 局域网打造的零依赖 AI 信息大屏服务端
+AI TV Display Server — 专为小米电视 + Mac 局域网打造的零依赖全能 AI 信息大屏服务端
 
-功能：
-- GET  /                   -> 小米电视 16:9 信息大屏 (SSE 实时推送)
-- GET  /remote             -> 手机 / Mac 遥控端 (AI 提问、任务管理、视图切换)
-- GET  /api/state          -> 获取完整大屏状态 (简报、任务、对话、模式、局域网地址)
-- GET  /api/events         -> SSE 实时事件流
-- POST /api/chat           -> 提问 AI (自动调用 Gemini / OpenAI 兼容接口)
-- POST /api/push           -> 命令行 / Agent 直接向电视推送播报卡片
-- POST /api/tasks          -> 新增或更新任务进度 (按 id 幂等更新)
-- DELETE /api/tasks/<id>   -> 删除指定任务
-- POST /api/mode           -> 切换大屏模式 (overview | news | chat)
-- POST /api/news/refresh   -> 立即刷新最新每日简报
+6 大电视显示模式：
+- overview : 总览大屏（天气/行情/代理灯 + 每日简报 + 任务/日程 + AI 对话）
+- news     : 全屏科技简报阅读模式
+- chat     : 全屏 AI 对话流模式
+- frame    : 客厅电子相框 + 极简巨幕时钟（支持本地目录与手机上传照片轮播）
+- video    : 每日 60 秒科技简报配音短视频频道（Mac 代理缓存 + 局域网 Range 秒播）
+- focus    : 巨幕番茄专注倒计时 + 今日日程看板
 """
 
 from __future__ import annotations
 
+import base64
 import json
+import mimetypes
 import os
 import queue
 import re
 import socket
+import subprocess
 import threading
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
+from widgets import (
+    ensure_daily_video,
+    fetch_ics_events,
+    fetch_quotes,
+    fetch_weather,
+    get_mac_health,
+)
+
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = BASE_DIR / "data"
+VIDEO_CACHE_DIR = DATA_DIR / "videos"
 STATE_FILE = DATA_DIR / "state.json"
 ENV_FILE = Path.home() / ".ai-tv-dashboard.env"
 
@@ -66,7 +74,17 @@ PORT = int(os.environ.get("TV_PORT", "8765"))
 NEWS_REPO = os.environ.get("NEWS_REPO", "xuebinxu0724-arch/musk-jensen-daily-news")
 NEWS_LOCAL_DIR = os.environ.get("NEWS_LOCAL_DIR", "")
 NEWS_REFRESH_SECONDS = int(os.environ.get("NEWS_REFRESH_SECONDS", "900"))
+WIDGETS_REFRESH_SECONDS = int(os.environ.get("WIDGETS_REFRESH_SECONDS", "600"))
+DEFAULT_CITY = os.environ.get("WEATHER_CITY", "上海")
+STOCK_SYMBOLS = [
+    s.strip() for s in os.environ.get("STOCK_SYMBOLS", "NVDA,TSLA,AAPL,BTC-USD").split(",") if s.strip()
+]
+PHOTOS_DIR = Path(os.environ.get("PHOTOS_DIR", str(Path.home() / "Pictures" / "TV_Frame"))).expanduser()
+GCAL_ICS_URL = os.environ.get("GCAL_ICS_URL", "").strip()
 
+VALID_MODES = ("overview", "news", "chat", "frame", "video", "focus")
+PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+UI_VERSION = 5
 TZ_CST = timezone(timedelta(hours=8))
 
 
@@ -76,9 +94,6 @@ def now_cst_str() -> str:
 
 def now_hm_str() -> str:
     return datetime.now(TZ_CST).strftime("%H:%M")
-
-
-import subprocess
 
 
 def detect_lan_ip() -> str:
@@ -110,7 +125,6 @@ def detect_lan_ip() -> str:
 
 
 def clean_md_links(text: str) -> str:
-    """将 Markdown 链接 [来源](url) 清理为大屏易读纯文本。"""
     text = re.sub(r"\s*\[来源\]\([^)]+\)", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
@@ -217,7 +231,6 @@ def parse_daily_report(markdown: str, date_str: str) -> dict[str, Any]:
 
 def fetch_latest_news() -> dict[str, Any] | None:
     """优先从本地仓库目录读取最新简报，否则从 GitHub 拉取最新 reports/YYYY-MM-DD.md。"""
-    # 1. 尝试本地仓库目录
     candidate_dirs = []
     if NEWS_LOCAL_DIR:
         candidate_dirs.append(Path(NEWS_LOCAL_DIR).expanduser())
@@ -234,7 +247,6 @@ def fetch_latest_news() -> dict[str, Any] | None:
                 latest = md_files[0]
                 return parse_daily_report(latest.read_text(encoding="utf-8"), latest.stem)
 
-    # 2. 从 GitHub API 列出 reports 目录并拉取最新文件
     headers = {"User-Agent": "AI-TV-Dashboard/1.0", "Accept": "application/vnd.github+json"}
     gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
     if gh_token:
@@ -265,13 +277,19 @@ def fetch_latest_news() -> dict[str, Any] | None:
     return None
 
 
+def list_frame_photos() -> list[str]:
+    """列出相框目录中的图片文件名（按最新修改时间排序）。"""
+    PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+    files = [
+        p for p in PHOTOS_DIR.iterdir()
+        if p.is_file() and p.suffix.lower() in PHOTO_EXTS and not p.name.startswith(".")
+    ]
+    files.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    return [p.name for p in files[:60]]
+
+
 def call_ai_model(prompt: str, context_news: dict[str, Any] | None) -> tuple[str, str]:
-    """
-    调用 AI 模型回答问题。
-    自动按环境变量选择：
-      1) GEMINI_API_KEY (默认模型 gemini-2.5-flash)
-      2) OPENAI_API_KEY (+ 可选 OPENAI_BASE_URL / AI_MODEL)
-    """
+    """调用 Gemini 或 OpenAI 兼容接口回答问题。"""
     system_prompt = (
         "你是部署在用户客厅小米电视上的个人 AI 助理。请用简洁、结构清晰、适合电视 3 米远距阅读的中文回答，"
         "尽量控制在 120~220 字以内，善用短句与要点列表。"
@@ -316,7 +334,7 @@ def call_ai_model(prompt: str, context_news: dict[str, Any] | None) -> tuple[str
             )
             return (text or "（模型未返回内容）", f"Gemini · {model}")
         except Exception as exc:
-            return (f"调用 Gemini 失败：{exc}（若在国内网络，启动前请先执行 pon 开启代理）", "系统提示")
+            return (f"调用 Gemini 失败：{exc}", "系统提示")
 
     if use_openai and openai_key:
         base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
@@ -347,18 +365,16 @@ def call_ai_model(prompt: str, context_news: dict[str, Any] | None) -> tuple[str
         except Exception as exc:
             return (f"调用 OpenAI 兼容接口失败：{exc}", "系统提示")
 
-    # 未配置 API Key 时的本地演示响应
     if context_news and any(k in prompt for k in ("新闻", "简报", "今天", "英伟达", "马斯克", "特斯拉")):
         bullets = "\n".join(f"• {h}" for h in context_news.get("highlights", [])[:3])
         return (
             f"今日简报（{context_news.get('date', '')}）重点如下：\n{bullets}\n\n"
-            "提示：启动服务前设置环境变量 GEMINI_API_KEY 或 OPENAI_API_KEY 即可解锁完整自由对话。",
+            "提示：终端执行 tv-key 填入 GEMINI_API_KEY 并 tv-restart 即可开启自由 AI 问答。",
             "本地简报模式",
         )
 
     return (
-        "已收到你的大屏消息！当前未检测到 GEMINI_API_KEY / OPENAI_API_KEY，因此处于本地广播模式。\n"
-        "在 Mac 终端执行：export GEMINI_API_KEY='你的Key' && python3 server.py 即可启用实时 AI 问答。",
+        "已收到消息！终端执行 tv-key 填入 GEMINI_API_KEY 或 OPENAI_API_KEY，再执行 tv-restart 即可解锁实时 AI 对话。",
         "本地模式",
     )
 
@@ -371,11 +387,35 @@ class DashboardStore:
         self._subscribers: set[queue.Queue[str]] = set()
         self.lan_ip = detect_lan_ip()
         DATA_DIR.mkdir(parents=True, exist_ok=True)
+        VIDEO_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
         self.state = self._load_or_init()
 
     def _default_state(self) -> dict[str, Any]:
         return {
-            "mode": "overview",  # overview | news | chat
+            "mode": "overview",
+            "weather_city": DEFAULT_CITY,
+            "weather": None,
+            "quotes": [],
+            "health": get_mac_health(),
+            "video": {
+                "ready": False,
+                "date": "",
+                "size_mb": 0,
+                "downloading": False,
+            },
+            "agenda": [
+                {"id": "ag-1", "time": "09:30", "title": "查看今日 AI 科技简报与持仓动态", "source": "manual"},
+                {"id": "ag-2", "time": "21:38", "title": "马斯克 & 黄仁勋每日简报短视频自动发布", "source": "manual"},
+            ],
+            "gcal_agenda": [],
+            "timer": {
+                "running": False,
+                "label": "深度专注",
+                "duration_sec": 1500,
+                "remaining_sec": 1500,
+                "end_ts": 0.0,
+            },
             "news": {
                 "date": datetime.now(TZ_CST).strftime("%Y-%m-%d"),
                 "title": "正在拉取今日简报...",
@@ -408,21 +448,13 @@ class DashboardStore:
                     "detail": "GitHub Actions 每晚 21:38 自动抓取 + 短视频发布",
                     "updated_at": now_hm_str(),
                 },
-                {
-                    "id": "tv-display",
-                    "title": "小米电视 AI 信息大屏局域网同步",
-                    "status": "running",
-                    "progress": 85,
-                    "detail": "SSE 实时通道已就绪 · 支持手机遥控与 CLI 推送",
-                    "updated_at": now_hm_str(),
-                },
             ],
             "messages": [
                 {
                     "id": str(uuid.uuid4())[:8],
                     "role": "assistant",
                     "sender": "AI 大屏管家",
-                    "content": "小米电视 AI 信息大屏已上线。你可以用手机或 Mac 打开遥控页提问，或通过命令行一键推送任务进度与通知。",
+                    "content": "全能 AI 电视大屏已就绪：已支持天气行情、每日简报、短视频频道、电子相框与专注倒计时。",
                     "time": now_hm_str(),
                 }
             ],
@@ -430,19 +462,18 @@ class DashboardStore:
                 "scale": 1.0,
                 "overscan": 0,
             },
-            "banner": None,
         }
 
     def _load_or_init(self) -> dict[str, Any]:
+        base = self._default_state()
         if STATE_FILE.exists():
             try:
                 saved = json.loads(STATE_FILE.read_text(encoding="utf-8"))
-                base = self._default_state()
-                base.update(saved)
-                return base
+                for k, v in saved.items():
+                    base[k] = v
             except Exception:
                 pass
-        return self._default_state()
+        return base
 
     def _save(self) -> None:
         try:
@@ -453,15 +484,32 @@ class DashboardStore:
         except OSError as exc:
             print(f"[store] 保存状态失败: {exc}")
 
+    def _compute_timer(self, timer: dict[str, Any]) -> dict[str, Any]:
+        t = dict(timer)
+        if t.get("running") and t.get("end_ts"):
+            rem = max(0, int(round(float(t["end_ts"]) - time.time())))
+            t["remaining_sec"] = rem
+            if rem <= 0:
+                t["running"] = False
+                t["end_ts"] = 0.0
+        return t
+
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             snap = json.loads(json.dumps(self.state))
+            snap["timer"] = self._compute_timer(snap.get("timer") or {})
+            snap["health"] = get_mac_health()
+            # 合并手工日程与 Google Calendar 日程
+            merged_agenda = list(snap.get("gcal_agenda") or []) + list(snap.get("agenda") or [])
+            snap["agenda_merged"] = merged_agenda[:10]
+            snap["photos"] = list_frame_photos()
             snap["server"] = {
                 "lan_ip": self.lan_ip,
                 "port": PORT,
                 "tv_url": f"http://{self.lan_ip}:{PORT}",
                 "remote_url": f"http://{self.lan_ip}:{PORT}/remote",
-                "ui_version": 4,
+                "photos_dir": str(PHOTOS_DIR),
+                "ui_version": UI_VERSION,
                 "ai_ready": bool(
                     os.environ.get("GEMINI_API_KEY", "").strip()
                     or os.environ.get("OPENAI_API_KEY", "").strip()
@@ -493,7 +541,7 @@ class DashboardStore:
                 self._subscribers.discard(q)
 
     def set_mode(self, mode: str) -> dict[str, Any]:
-        if mode not in ("overview", "news", "chat"):
+        if mode not in VALID_MODES:
             mode = "overview"
         with self._lock:
             self.state["mode"] = mode
@@ -503,7 +551,7 @@ class DashboardStore:
 
     def set_display(self, payload: dict[str, Any]) -> dict[str, Any]:
         with self._lock:
-            disp = dict(self.state.get("display") or {"scale": 0.75, "overscan": 0})
+            disp = dict(self.state.get("display") or {"scale": 1.0, "overscan": 0})
             if "scale" in payload:
                 try:
                     disp["scale"] = round(max(0.50, min(1.30, float(payload["scale"]))), 2)
@@ -519,11 +567,56 @@ class DashboardStore:
         self.broadcast()
         return disp
 
+    def set_weather_city(self, city: str) -> dict[str, Any] | None:
+        city = city.strip() or DEFAULT_CITY
+        with self._lock:
+            self.state["weather_city"] = city
+            self._save()
+        w = fetch_weather(city)
+        if w:
+            with self._lock:
+                self.state["weather"] = w
+                self._save()
+        self.broadcast()
+        return w
+
+    def update_widgets(self, weather: dict[str, Any] | None, quotes: list[dict[str, Any]], gcal: list[dict[str, Any]]) -> None:
+        with self._lock:
+            if weather:
+                self.state["weather"] = weather
+            if quotes:
+                self.state["quotes"] = quotes
+            if gcal is not None:
+                self.state["gcal_agenda"] = gcal
+            self._save()
+        self.broadcast()
+
     def update_news(self, news_data: dict[str, Any]) -> None:
         with self._lock:
             self.state["news"] = news_data
             self._save()
         self.broadcast()
+
+    def set_video_status(self, ready: bool, date_str: str = "", size_mb: float = 0.0, downloading: bool = False) -> None:
+        with self._lock:
+            self.state["video"] = {
+                "ready": ready,
+                "date": date_str,
+                "size_mb": round(size_mb, 1),
+                "downloading": downloading,
+            }
+            self._save()
+        self.broadcast()
+
+    def get_cached_video_path(self) -> Path | None:
+        with self._lock:
+            date_str = str((self.state.get("news") or {}).get("date") or "")
+        if date_str:
+            p = VIDEO_CACHE_DIR / f"{date_str}.mp4"
+            if p.is_file() and p.stat().st_size > 100_000:
+                return p
+        mp4s = sorted(VIDEO_CACHE_DIR.glob("20*.mp4"), reverse=True)
+        return mp4s[0] if mp4s else None
 
     def upsert_task(self, payload: dict[str, Any]) -> dict[str, Any]:
         task_id = str(payload.get("id") or str(uuid.uuid4())[:8]).strip()
@@ -547,7 +640,6 @@ class DashboardStore:
             "detail": detail,
             "updated_at": now_hm_str(),
         }
-
         with self._lock:
             tasks = self.state.setdefault("tasks", [])
             replaced = False
@@ -574,6 +666,63 @@ class DashboardStore:
         if changed:
             self.broadcast()
         return changed
+
+    def add_agenda(self, time_str: str, title: str) -> dict[str, Any]:
+        item = {
+            "id": "ag-" + str(uuid.uuid4())[:6],
+            "time": time_str.strip() or now_hm_str(),
+            "title": title.strip(),
+            "source": "manual",
+        }
+        with self._lock:
+            items = self.state.setdefault("agenda", [])
+            items.append(item)
+            items.sort(key=lambda x: x.get("time", ""))
+            self.state["agenda"] = items[:12]
+            self._save()
+        self.broadcast()
+        return item
+
+    def delete_agenda(self, item_id: str) -> bool:
+        with self._lock:
+            items = self.state.get("agenda", [])
+            new_items = [x for x in items if x.get("id") != item_id]
+            changed = len(new_items) != len(items)
+            if changed:
+                self.state["agenda"] = new_items
+                self._save()
+        if changed:
+            self.broadcast()
+        return changed
+
+    def control_timer(self, payload: dict[str, Any]) -> dict[str, Any]:
+        action = str(payload.get("action") or "start").strip().lower()
+        with self._lock:
+            t = self._compute_timer(self.state.get("timer") or {})
+            if "label" in payload and str(payload["label"]).strip():
+                t["label"] = str(payload["label"]).strip()
+            if action == "start":
+                if "minutes" in payload:
+                    mins = max(1, min(180, int(payload["minutes"])))
+                    t["duration_sec"] = mins * 60
+                    t["remaining_sec"] = mins * 60
+                elif t.get("remaining_sec", 0) <= 0:
+                    t["remaining_sec"] = int(t.get("duration_sec") or 1500)
+                t["running"] = True
+                t["end_ts"] = time.time() + int(t["remaining_sec"])
+            elif action == "pause":
+                t["running"] = False
+                t["end_ts"] = 0.0
+            elif action == "reset":
+                mins = max(1, min(180, int(payload.get("minutes", int(t.get("duration_sec", 1500) / 60)))))
+                t["duration_sec"] = mins * 60
+                t["remaining_sec"] = mins * 60
+                t["running"] = False
+                t["end_ts"] = 0.0
+            self.state["timer"] = t
+            self._save()
+        self.broadcast()
+        return t
 
     def add_message(self, role: str, sender: str, content: str) -> dict[str, Any]:
         msg = {
@@ -609,21 +758,63 @@ class DashboardStore:
 STORE = DashboardStore()
 
 
+def prepare_latest_video_async() -> None:
+    """后台缓存最新每日简报短视频 MP4。"""
+    snap = STORE.snapshot()
+    news = snap.get("news") or {}
+    video_url = str(news.get("video_url") or "")
+    date_str = str(news.get("date") or "")
+    if not video_url or not date_str:
+        return
+    cached = STORE.get_cached_video_path()
+    if cached and cached.stem == date_str:
+        STORE.set_video_status(True, date_str, cached.stat().st_size / (1024 * 1024), False)
+        return
+
+    def _run() -> None:
+        STORE.set_video_status(False, date_str, 0.0, True)
+        path = ensure_daily_video(video_url, date_str, VIDEO_CACHE_DIR)
+        if path:
+            size_mb = path.stat().st_size / (1024 * 1024)
+            STORE.set_video_status(True, date_str, size_mb, False)
+            print(f"[video] 已缓存每日简报视频: {path.name} ({size_mb:.1f} MB)")
+        else:
+            STORE.set_video_status(False, date_str, 0.0, False)
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
 def refresh_news_worker() -> None:
-    """后台定时刷新新闻简报。"""
     while True:
         data = fetch_latest_news()
         if data:
             STORE.update_news(data)
             print(f"[news] 已同步简报: {data['date']} ({len(data['highlights'])} 条要点)")
+            prepare_latest_video_async()
         time.sleep(NEWS_REFRESH_SECONDS)
+
+
+def refresh_widgets_once() -> None:
+    city = str(STORE.state.get("weather_city") or DEFAULT_CITY)
+    weather = fetch_weather(city)
+    quotes = fetch_quotes(STOCK_SYMBOLS)
+    gcal = fetch_ics_events(GCAL_ICS_URL) if GCAL_ICS_URL else []
+    STORE.update_widgets(weather, quotes, gcal)
+
+
+def refresh_widgets_worker() -> None:
+    while True:
+        try:
+            refresh_widgets_once()
+        except Exception as exc:
+            print(f"[widgets] 刷新失败: {exc}")
+        time.sleep(WIDGETS_REFRESH_SECONDS)
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format: str, *args: Any) -> None:
-        # 保持终端日志清爽
         print(f"[{now_hm_str()}] {self.address_string()} {format % args}")
 
     def _send_json(self, obj: Any, status: int = 200) -> None:
@@ -635,7 +826,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _send_file(self, path: Path, content_type: str = "text/html; charset=utf-8") -> None:
+    def _send_file(self, path: Path, content_type: str = "text/html; charset=utf-8", cache: bool = False) -> None:
         if not path.is_file():
             self.send_error(HTTPStatus.NOT_FOUND, "File not found")
             return
@@ -643,14 +834,62 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_response(HTTPStatus.OK)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-        self.send_header("Pragma", "no-cache")
+        if cache:
+            self.send_header("Cache-Control", "public, max-age=3600")
+        else:
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+            self.send_header("Pragma", "no-cache")
         self.end_headers()
         self.wfile.write(body)
 
-    def _read_json_body(self) -> dict[str, Any]:
+    def _send_range_video(self, path: Path) -> None:
+        """支持 HTTP Range (206 Partial Content) 流式播放，让 Android 6.0 电视秒播 MP4。"""
+        if not path.is_file():
+            self.send_error(HTTPStatus.NOT_FOUND, "Video not cached yet")
+            return
+        file_size = path.stat().st_size
+        range_header = self.headers.get("Range")
+        start = 0
+        end = file_size - 1
+        status = HTTPStatus.OK
+
+        if range_header and range_header.startswith("bytes="):
+            m = re.match(r"bytes=(\d*)-(\d*)", range_header)
+            if m:
+                if m.group(1):
+                    start = int(m.group(1))
+                if m.group(2):
+                    end = min(int(m.group(2)), file_size - 1)
+                if start >= file_size:
+                    self.send_error(HTTPStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                    return
+                status = HTTPStatus.PARTIAL_CONTENT
+
+        length = end - start + 1
+        self.send_response(status)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        if status == HTTPStatus.PARTIAL_CONTENT:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+        self.end_headers()
+
+        with path.open("rb") as fp:
+            fp.seek(start)
+            remaining = length
+            while remaining > 0:
+                chunk = fp.read(min(65536, remaining))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    break
+                remaining -= len(chunk)
+
+    def _read_json_body(self, max_bytes: int = 12_000_000) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
-        if length <= 0 or length > 2_000_000:
+        if length <= 0 or length > max_bytes:
             return {}
         raw = self.rfile.read(length)
         try:
@@ -671,6 +910,26 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/state":
             self._send_json(STORE.snapshot())
+            return
+        if path == "/api/photos":
+            self._send_json({"photos": list_frame_photos(), "dir": str(PHOTOS_DIR)})
+            return
+        if path.startswith("/photos/"):
+            name = Path(urllib.parse.unquote(path.removeprefix("/photos/"))).name
+            target = PHOTOS_DIR / name
+            if target.is_file() and target.suffix.lower() in PHOTO_EXTS:
+                ctype = mimetypes.guess_type(target.name)[0] or "image/jpeg"
+                self._send_file(target, content_type=ctype, cache=True)
+                return
+            self.send_error(HTTPStatus.NOT_FOUND, "Photo not found")
+            return
+        if path == "/api/video/latest":
+            vp = STORE.get_cached_video_path()
+            if vp:
+                self._send_range_video(vp)
+            else:
+                prepare_latest_video_async()
+                self.send_error(HTTPStatus.NOT_FOUND, "Video caching in progress")
             return
         if path == "/api/events":
             self.send_response(HTTPStatus.OK)
@@ -707,12 +966,68 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
         if path == "/api/mode":
             mode = str(body.get("mode", "overview"))
+            if mode == "video":
+                prepare_latest_video_async()
             self._send_json(STORE.set_mode(mode))
             return
 
         if path == "/api/display":
             disp = STORE.set_display(body)
             self._send_json({"ok": True, "display": disp})
+            return
+
+        if path == "/api/weather":
+            city = str(body.get("city") or DEFAULT_CITY)
+            w = STORE.set_weather_city(city)
+            self._send_json({"ok": bool(w), "weather": w})
+            return
+
+        if path == "/api/widgets/refresh":
+            threading.Thread(target=refresh_widgets_once, daemon=True).start()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/video/prepare":
+            prepare_latest_video_async()
+            self._send_json({"ok": True})
+            return
+
+        if path == "/api/timer":
+            t = STORE.control_timer(body)
+            if body.get("switch_mode"):
+                STORE.set_mode("focus")
+            self._send_json({"ok": True, "timer": t})
+            return
+
+        if path == "/api/agenda":
+            title = str(body.get("title") or "").strip()
+            time_str = str(body.get("time") or now_hm_str()).strip()
+            if not title:
+                self._send_json({"ok": False, "error": "title is required"}, status=400)
+                return
+            item = STORE.add_agenda(time_str, title)
+            self._send_json({"ok": True, "item": item})
+            return
+
+        if path == "/api/photos/upload":
+            filename = Path(str(body.get("filename") or f"photo_{int(time.time())}.jpg")).name
+            data_url = str(body.get("data") or "")
+            if "," in data_url:
+                data_url = data_url.split(",", 1)[1]
+            ext = Path(filename).suffix.lower()
+            if ext not in PHOTO_EXTS:
+                ext = ".jpg"
+            safe_name = f"{datetime.now(TZ_CST).strftime('%Y%m%d_%H%M%S')}_{str(uuid.uuid4())[:4]}{ext}"
+            try:
+                raw_bytes = base64.b64decode(data_url)
+                if len(raw_bytes) < 200:
+                    raise ValueError("empty image")
+                PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+                (PHOTOS_DIR / safe_name).write_bytes(raw_bytes)
+                STORE.broadcast()
+                self._send_json({"ok": True, "filename": safe_name})
+            except Exception as exc:
+                self._send_json({"ok": False, "error": str(exc)}, status=400)
             return
 
         if path == "/api/tasks":
@@ -753,6 +1068,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
             data = fetch_latest_news()
             if data:
                 STORE.update_news(data)
+                prepare_latest_video_async()
                 self._send_json({"ok": True, "date": data["date"]})
             else:
                 self._send_json({"ok": False, "error": "未能拉取简报，请检查网络或代理"}, status=502)
@@ -765,21 +1081,39 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if path.startswith("/api/tasks/"):
             task_id = urllib.parse.unquote(path.removeprefix("/api/tasks/"))
-            deleted = STORE.delete_task(task_id)
-            self._send_json({"ok": deleted})
+            self._send_json({"ok": STORE.delete_task(task_id)})
+            return
+        if path.startswith("/api/agenda/"):
+            item_id = urllib.parse.unquote(path.removeprefix("/api/agenda/"))
+            self._send_json({"ok": STORE.delete_agenda(item_id)})
+            return
+        if path.startswith("/api/photos/"):
+            name = Path(urllib.parse.unquote(path.removeprefix("/api/photos/"))).name
+            target = PHOTOS_DIR / name
+            if target.is_file():
+                try:
+                    target.unlink()
+                    STORE.broadcast()
+                    self._send_json({"ok": True})
+                    return
+                except OSError:
+                    pass
+            self._send_json({"ok": False}, status=404)
             return
         self.send_error(HTTPStatus.NOT_FOUND, "Not Found")
 
 
 def main() -> None:
     threading.Thread(target=refresh_news_worker, daemon=True).start()
+    threading.Thread(target=refresh_widgets_worker, daemon=True).start()
 
     server = ThreadingHTTPServer((HOST, PORT), DashboardHandler)
     lan_ip = STORE.lan_ip
     print("=" * 60)
-    print("  AI TV Display 服务端已启动")
+    print("  AI TV Display 全能大屏服务端已启动 (v5)")
     print(f"  小米电视浏览器打开 : http://{lan_ip}:{PORT}")
     print(f"  手机 / Mac 遥控端  : http://{lan_ip}:{PORT}/remote")
+    print(f"  电子相框照片目录   : {PHOTOS_DIR}")
     print("=" * 60)
     try:
         server.serve_forever()
