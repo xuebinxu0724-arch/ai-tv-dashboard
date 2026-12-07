@@ -162,6 +162,10 @@
       <button data-mode="video">5 每日视频</button>
       <button data-mode="focus">6 专注时钟</button>
     </div>
+    <div class="row" style="margin-top: 10px;">
+      <button class="ghost" style="flex:1;" data-rfeed="ai">🤖 硅谷 AI 前沿（80s视频）</button>
+      <button class="ghost" style="flex:1;" data-rfeed="musk_jensen">🚀 马斯克 &amp; 黄仁勋（60s视频）</button>
+    </div>
   </section>
 
   <!-- 2. 专注番茄钟 -->
@@ -528,6 +532,19 @@
       titleEl.value = ''; detailEl.value = '';
       showToast('任务已同步到电视');
       loadState();
+    });
+
+    document.querySelectorAll('[data-rfeed]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const feed = btn.getAttribute('data-rfeed');
+        await fetch('/api/feed', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feed })
+        });
+        showToast(feed === 'ai' ? '已切换：硅谷 AI 前沿频道' : '已切换：马斯克 & 黄仁勋频道');
+        loadState();
+      });
     });
 
     document.getElementById('refreshNewsBtn').addEventListener('click', async () => {
