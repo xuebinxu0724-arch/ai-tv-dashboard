@@ -84,7 +84,7 @@ GCAL_ICS_URL = os.environ.get("GCAL_ICS_URL", "").strip()
 
 VALID_MODES = ("overview", "news", "chat", "frame", "video", "focus")
 PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-UI_VERSION = 5
+UI_VERSION = 6
 TZ_CST = timezone(timedelta(hours=8))
 
 
@@ -126,8 +126,10 @@ def detect_lan_ip() -> str:
 
 def clean_md_links(text: str) -> str:
     text = re.sub(r"\s*\[来源\]\([^)]+\)", "", text)
+    text = re.sub(r"\s*信源：.*$", "", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"\1", text)
+    text = text.replace("`", "").replace("\\$", "$")
     return text.strip()
 
 
@@ -277,6 +279,147 @@ def fetch_latest_news() -> dict[str, Any] | None:
     return None
 
 
+def _split_tag_and_body(raw_bullet: str, default_tag: str) -> dict[str, str]:
+    cleaned = clean_md_links(raw_bullet)
+    for sep in ("：", ": "):
+        if sep in cleaned:
+            left, right = cleaned.split(sep, 1)
+            if 1 <= len(left.strip()) <= 34 and right.strip():
+                return {"tag": left.strip(), "text": right.strip()}
+    return {"tag": default_tag, "text": cleaned}
+
+
+def parse_silicon_valley_ai_report(markdown: str, date_str: str) -> dict[str, Any]:
+    """解析 silicon-valley-ai-YYYY-MM-DD.md 每日硅谷 AI 前沿情报。"""
+    title = f"硅谷 AI 前沿每日情报（{date_str}）"
+    highlights: list[str] = []
+    models: list[dict[str, str]] = []
+    voices: list[dict[str, str]] = []
+    ecosystem: list[dict[str, str]] = []
+    insight_parts: list[str] = []
+
+    section = ""
+    current_entry: dict[str, str] | None = None
+
+    for raw_line in markdown.splitlines():
+        stripped = raw_line.strip()
+        if not stripped or stripped == "---":
+            continue
+        if stripped.startswith("# "):
+            title = clean_md_links(stripped[2:].strip())
+            continue
+        if stripped.startswith("## "):
+            heading = stripped[3:].strip()
+            current_entry = None
+            if "速览" in heading or "要点" in heading:
+                section = "highlights"
+            elif "新模型" in heading or "技术发布" in heading:
+                section = "models"
+            elif "高管" in heading or "关键人物" in heading or "发言" in heading:
+                section = "voices"
+            elif "商业生态" in heading or "算力" in heading or "战略" in heading:
+                section = "ecosystem"
+            elif "分析师观察" in heading or "Takeaways" in heading:
+                section = "insight"
+            else:
+                section = "other"
+            continue
+
+        is_indented = raw_line.startswith("  ") or raw_line.startswith("\t")
+        if section == "highlights" and stripped.startswith("- "):
+            highlights.append(clean_md_links(stripped[2:]))
+        elif section in ("models", "voices", "ecosystem") and stripped.startswith("- "):
+            target_list = models if section == "models" else (voices if section == "voices" else ecosystem)
+            default_tag = "模型发布" if section == "models" else ("高管观点" if section == "voices" else "产业生态")
+            if is_indented and current_entry is not None:
+                sub = clean_md_links(stripped[2:])
+                if sub and not sub.startswith("信源"):
+                    current_entry["text"] = (current_entry["text"] + " · " + sub).strip(" ·")
+            else:
+                entry = _split_tag_and_body(stripped[2:], default_tag)
+                target_list.append(entry)
+                current_entry = entry
+        elif section == "insight":
+            line_txt = clean_md_links(stripped[2:] if stripped.startswith("- ") else stripped)
+            if line_txt:
+                insight_parts.append(line_txt)
+
+    short_title = title
+    if highlights:
+        first_hl = highlights[0]
+        short_title = first_hl.split("：", 1)[0] if "：" in first_hl else first_hl[:42]
+
+    video_url = (
+        f"https://github.com/{NEWS_REPO}/releases/download/"
+        f"silicon-valley-ai-daily/silicon_valley_ai_daily_{date_str}.mp4"
+    )
+    return {
+        "date": date_str,
+        "title": title,
+        "short_title": short_title,
+        "generated_at": date_str,
+        "item_count": f"{len(highlights) + len(models) + len(voices) + len(ecosystem)} 条情报",
+        "video_url": video_url,
+        "highlights": highlights,
+        "models": models,
+        "voices": voices,
+        "ecosystem": ecosystem,
+        "insight": "\n\n".join(insight_parts) if insight_parts else ("；".join(highlights[:3]) if highlights else ""),
+        "fetched_at": now_cst_str(),
+    }
+
+
+def fetch_latest_ai_news() -> dict[str, Any] | None:
+    """优先从本地目录读取最新 silicon-valley-ai-YYYY-MM-DD.md，否则从 GitHub 拉取。"""
+    candidate_dirs = []
+    if NEWS_LOCAL_DIR:
+        candidate_dirs.append(Path(NEWS_LOCAL_DIR).expanduser())
+    candidate_dirs.extend([
+        Path("/home/antigravity/xuebinxu0724-arch/musk-jensen-daily-news"),
+        Path.home() / "musk-jensen-daily-news",
+        Path.home() / "Projects" / "musk-jensen-daily-news",
+    ])
+    for repo_dir in candidate_dirs:
+        reports_dir = repo_dir / "reports"
+        if reports_dir.is_dir():
+            md_files = sorted(reports_dir.glob("silicon-valley-ai-20*.md"), reverse=True)
+            if md_files:
+                latest = md_files[0]
+                date_str = latest.stem.removeprefix("silicon-valley-ai-")
+                return parse_silicon_valley_ai_report(latest.read_text(encoding="utf-8"), date_str)
+
+    headers = {"User-Agent": "AI-TV-Dashboard/1.0", "Accept": "application/vnd.github+json"}
+    gh_token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if gh_token:
+        headers["Authorization"] = f"Bearer {gh_token}"
+
+    api_url = f"https://api.github.com/repos/{NEWS_REPO}/contents/reports"
+    try:
+        req = urllib.request.Request(api_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            items = json.loads(resp.read().decode("utf-8"))
+        md_items = [
+            it for it in items
+            if isinstance(it, dict) and re.fullmatch(r"silicon-valley-ai-\d{4}-\d{2}-\d{2}\.md", it.get("name", ""))
+        ]
+        md_items.sort(key=lambda x: x["name"], reverse=True)
+        if md_items:
+            latest_item = md_items[0]
+            name = latest_item["name"]
+            raw_url = latest_item.get("download_url") or (
+                f"https://raw.githubusercontent.com/{NEWS_REPO}/main/reports/{name}"
+            )
+            req2 = urllib.request.Request(raw_url, headers={"User-Agent": "AI-TV-Dashboard/1.0"})
+            with urllib.request.urlopen(req2, timeout=15) as resp2:
+                md_text = resp2.read().decode("utf-8")
+            date_str = name.removeprefix("silicon-valley-ai-").removesuffix(".md")
+            return parse_silicon_valley_ai_report(md_text, date_str)
+    except Exception as exc:
+        print(f"[ai_news] GitHub 拉取失败: {exc}")
+
+    return None
+
+
 def list_frame_photos() -> list[str]:
     """列出相框目录中的图片文件名（按最新修改时间排序）。"""
     PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
@@ -394,6 +537,7 @@ class DashboardStore:
     def _default_state(self) -> dict[str, Any]:
         return {
             "mode": "overview",
+            "active_feed": "ai",
             "weather_city": DEFAULT_CITY,
             "weather": None,
             "quotes": [],
@@ -404,9 +548,16 @@ class DashboardStore:
                 "size_mb": 0,
                 "downloading": False,
             },
+            "ai_video": {
+                "ready": False,
+                "date": "",
+                "size_mb": 0,
+                "downloading": False,
+            },
             "agenda": [
                 {"id": "ag-1", "time": "09:30", "title": "查看今日 AI 科技简报与持仓动态", "source": "manual"},
                 {"id": "ag-2", "time": "21:38", "title": "马斯克 & 黄仁勋每日简报短视频自动发布", "source": "manual"},
+                {"id": "ag-3", "time": "22:30", "title": "硅谷 AI 前沿每日情报 & 80秒视频自动发布", "source": "manual"},
             ],
             "gcal_agenda": [],
             "timer": {
@@ -415,6 +566,20 @@ class DashboardStore:
                 "duration_sec": 1500,
                 "remaining_sec": 1500,
                 "end_ts": 0.0,
+            },
+            "ai_news": {
+                "date": datetime.now(TZ_CST).strftime("%Y-%m-%d"),
+                "title": "正在拉取硅谷 AI 前沿每日情报...",
+                "short_title": "等待同步硅谷 AI 前沿早报",
+                "generated_at": now_cst_str(),
+                "item_count": "",
+                "video_url": "",
+                "highlights": ["请稍候，服务正在自动同步最新《硅谷 AI 前沿每日情报》。"],
+                "models": [],
+                "voices": [],
+                "ecosystem": [],
+                "insight": "",
+                "fetched_at": now_cst_str(),
             },
             "news": {
                 "date": datetime.now(TZ_CST).strftime("%Y-%m-%d"),
@@ -432,6 +597,14 @@ class DashboardStore:
                 "fetched_at": now_cst_str(),
             },
             "tasks": [
+                {
+                    "id": "silicon-valley-ai",
+                    "title": "硅谷 AI 前沿每日早报 & 80秒视频流水线",
+                    "status": "done",
+                    "progress": 100,
+                    "detail": "每晚 22:30 自动生成早报、渲染视频、同步 Drive 与 YouTube",
+                    "updated_at": now_hm_str(),
+                },
                 {
                     "id": "icloud-backup",
                     "title": "iCloud 照片增量归档 → Google Drive",
@@ -597,9 +770,32 @@ class DashboardStore:
             self._save()
         self.broadcast()
 
-    def set_video_status(self, ready: bool, date_str: str = "", size_mb: float = 0.0, downloading: bool = False) -> None:
+    def update_ai_news(self, ai_news_data: dict[str, Any]) -> None:
         with self._lock:
-            self.state["video"] = {
+            self.state["ai_news"] = ai_news_data
+            self._save()
+        self.broadcast()
+
+    def set_active_feed(self, feed: str) -> dict[str, Any]:
+        if feed not in ("ai", "musk_jensen"):
+            return {"ok": False, "error": "feed must be ai or musk_jensen"}
+        with self._lock:
+            self.state["active_feed"] = feed
+            self._save()
+        self.broadcast()
+        return {"ok": True, "active_feed": feed}
+
+    def set_video_status(
+        self,
+        ready: bool,
+        date_str: str = "",
+        size_mb: float = 0.0,
+        downloading: bool = False,
+        feed: str = "musk_jensen",
+    ) -> None:
+        key = "ai_video" if feed == "ai" else "video"
+        with self._lock:
+            self.state[key] = {
                 "ready": ready,
                 "date": date_str,
                 "size_mb": round(size_mb, 1),
@@ -608,9 +804,19 @@ class DashboardStore:
             self._save()
         self.broadcast()
 
-    def get_cached_video_path(self) -> Path | None:
+    def get_cached_video_path(self, feed: str = "musk_jensen") -> Path | None:
         with self._lock:
-            date_str = str((self.state.get("news") or {}).get("date") or "")
+            if feed == "ai":
+                date_str = str((self.state.get("ai_news") or {}).get("date") or "")
+            else:
+                date_str = str((self.state.get("news") or {}).get("date") or "")
+        if feed == "ai":
+            if date_str:
+                p = VIDEO_CACHE_DIR / f"sv-ai-{date_str}.mp4"
+                if p.is_file() and p.stat().st_size > 100_000:
+                    return p
+            mp4s = sorted(VIDEO_CACHE_DIR.glob("sv-ai-20*.mp4"), reverse=True)
+            return mp4s[0] if mp4s else None
         if date_str:
             p = VIDEO_CACHE_DIR / f"{date_str}.mp4"
             if p.is_file() and p.stat().st_size > 100_000:
@@ -758,38 +964,49 @@ class DashboardStore:
 STORE = DashboardStore()
 
 
-def prepare_latest_video_async() -> None:
-    """后台缓存最新每日简报短视频 MP4。"""
+def _prepare_single_video_async(feed: str) -> None:
     snap = STORE.snapshot()
-    news = snap.get("news") or {}
+    news = (snap.get("ai_news") if feed == "ai" else snap.get("news")) or {}
     video_url = str(news.get("video_url") or "")
     date_str = str(news.get("date") or "")
     if not video_url or not date_str:
         return
-    cached = STORE.get_cached_video_path()
-    if cached and cached.stem == date_str:
-        STORE.set_video_status(True, date_str, cached.stat().st_size / (1024 * 1024), False)
+    cache_key = f"sv-ai-{date_str}" if feed == "ai" else date_str
+    cached = STORE.get_cached_video_path(feed=feed)
+    if cached and cached.stem == cache_key:
+        STORE.set_video_status(True, date_str, cached.stat().st_size / (1024 * 1024), False, feed=feed)
         return
 
     def _run() -> None:
-        STORE.set_video_status(False, date_str, 0.0, True)
-        path = ensure_daily_video(video_url, date_str, VIDEO_CACHE_DIR)
+        STORE.set_video_status(False, date_str, 0.0, True, feed=feed)
+        path = ensure_daily_video(video_url, cache_key, VIDEO_CACHE_DIR)
         if path:
             size_mb = path.stat().st_size / (1024 * 1024)
-            STORE.set_video_status(True, date_str, size_mb, False)
-            print(f"[video] 已缓存每日简报视频: {path.name} ({size_mb:.1f} MB)")
+            STORE.set_video_status(True, date_str, size_mb, False, feed=feed)
+            print(f"[video:{feed}] 已缓存每日简报视频: {path.name} ({size_mb:.1f} MB)")
         else:
-            STORE.set_video_status(False, date_str, 0.0, False)
+            STORE.set_video_status(False, date_str, 0.0, False, feed=feed)
 
     threading.Thread(target=_run, daemon=True).start()
 
 
+def prepare_latest_video_async() -> None:
+    """后台缓存双频道每日简报短视频 MP4（硅谷 AI 80 秒视频 + 马斯克 & 黄仁勋 60 秒视频）。"""
+    _prepare_single_video_async("ai")
+    _prepare_single_video_async("musk_jensen")
+
+
 def refresh_news_worker() -> None:
     while True:
+        ai_data = fetch_latest_ai_news()
+        if ai_data:
+            STORE.update_ai_news(ai_data)
+            print(f"[ai_news] 已同步硅谷 AI 早报: {ai_data['date']} ({len(ai_data['highlights'])} 条速览)")
         data = fetch_latest_news()
         if data:
             STORE.update_news(data)
             print(f"[news] 已同步简报: {data['date']} ({len(data['highlights'])} 条要点)")
+        if ai_data or data:
             prepare_latest_video_async()
         time.sleep(NEWS_REFRESH_SECONDS)
 
@@ -924,11 +1141,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.send_error(HTTPStatus.NOT_FOUND, "Photo not found")
             return
         if path == "/api/video/latest":
-            vp = STORE.get_cached_video_path()
+            qs = urllib.parse.parse_qs(parsed.query)
+            feed = (qs.get("feed") or ["ai"])[0].strip()
+            if feed not in ("ai", "musk_jensen"):
+                feed = "ai"
+            vp = STORE.get_cached_video_path(feed=feed)
             if vp:
                 self._send_range_video(vp)
             else:
-                prepare_latest_video_async()
+                _prepare_single_video_async(feed)
                 self.send_error(HTTPStatus.NOT_FOUND, "Video caching in progress")
             return
         if path == "/api/events":
@@ -969,6 +1190,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if mode == "video":
                 prepare_latest_video_async()
             self._send_json(STORE.set_mode(mode))
+            return
+
+        if path == "/api/feed":
+            feed = str(body.get("feed", "ai")).strip()
+            self._send_json(STORE.set_active_feed(feed))
             return
 
         if path == "/api/display":
@@ -1065,11 +1291,20 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/news/refresh":
+            ai_data = fetch_latest_ai_news()
             data = fetch_latest_news()
+            if ai_data:
+                STORE.update_ai_news(ai_data)
             if data:
                 STORE.update_news(data)
+            if ai_data or data:
                 prepare_latest_video_async()
-                self._send_json({"ok": True, "date": data["date"]})
+                self._send_json({
+                    "ok": True,
+                    "date": (ai_data or data)["date"],
+                    "ai_date": ai_data["date"] if ai_data else "",
+                    "musk_date": data["date"] if data else "",
+                })
             else:
                 self._send_json({"ok": False, "error": "未能拉取简报，请检查网络或代理"}, status=502)
             return

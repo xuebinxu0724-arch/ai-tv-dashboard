@@ -224,24 +224,25 @@ def fetch_ics_events(ics_url: str) -> list[dict[str, Any]]:
     return events[:8]
 
 
-def ensure_daily_video(video_url: str, date_str: str, cache_dir: Path) -> Path | None:
+def ensure_daily_video(video_url: str, cache_key: str, cache_dir: Path) -> Path | None:
     """将每日简报 MP4 缓存到 Mac 本地，供小米电视通过局域网无卡顿直播。"""
-    if not video_url or not date_str:
+    if not video_url or not cache_key:
         return None
     cache_dir.mkdir(parents=True, exist_ok=True)
-    target = cache_dir / f"{date_str}.mp4"
+    target = cache_dir / f"{cache_key}.mp4"
     if target.is_file() and target.stat().st_size > 100_000:
         return target
 
-    tmp_file = cache_dir / f"{date_str}.mp4.tmp"
+    tmp_file = cache_dir / f"{cache_key}.mp4.tmp"
     try:
         req = urllib.request.Request(video_url, headers={"User-Agent": "AI-TV-Dashboard/1.0"})
-        with urllib.request.urlopen(req, timeout=90) as resp, tmp_file.open("wb") as fp:
+        with urllib.request.urlopen(req, timeout=120) as resp, tmp_file.open("wb") as fp:
             shutil.copyfileobj(resp, fp)
         if tmp_file.stat().st_size > 100_000:
             tmp_file.replace(target)
-            # 清理 5 天前的旧缓存视频，不占 Mac 空间
-            old_files = sorted(cache_dir.glob("20*.mp4"), reverse=True)[5:]
+            # 按频道前缀分别保留最新 5 天缓存，互不误删
+            glob_pat = "sv-ai-20*.mp4" if cache_key.startswith("sv-ai-") else "20*.mp4"
+            old_files = sorted(cache_dir.glob(glob_pat), reverse=True)[5:]
             for old in old_files:
                 try:
                     old.unlink()
