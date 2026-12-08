@@ -161,10 +161,28 @@
       <button data-mode="frame">4 电子相框</button>
       <button data-mode="video">5 每日视频</button>
       <button data-mode="focus">6 专注时钟</button>
+      <button data-mode="hanzi">7 每日一字</button>
     </div>
     <div class="row" style="margin-top: 10px;">
       <button class="ghost" style="flex:1;" data-rfeed="ai">🤖 硅谷 AI 前沿（80s视频）</button>
       <button class="ghost" style="flex:1;" data-rfeed="musk_jensen">🚀 马斯克 &amp; 黄仁勋（60s视频）</button>
+    </div>
+  </section>
+
+  <!-- 1.5 万字识 · 每日一字上墙 -->
+  <section class="card">
+    <div class="card-title">
+      <span>万字识 · 每日一字（七体演变上墙）</span>
+      <span id="hanziRemoteMeta" style="font-size: 12px; color: var(--amber);">--</span>
+    </div>
+    <div class="row" style="margin-bottom: 8px;">
+      <button class="primary" id="hanziNextBtn" style="flex:1;">换一字 ↻</button>
+      <button id="hanziTodayBtn" style="flex:1;">今日推荐</button>
+      <button class="ghost" id="hanziOpenModeBtn" style="flex:1;">切到大屏</button>
+    </div>
+    <div class="row">
+      <input type="text" id="hanziCustomInput" maxlength="2" placeholder="输入任意汉字投上电视（如：龍、明、𰻞）" />
+      <button class="green" id="hanziSendCharBtn" style="white-space: nowrap;">投上电视</button>
     </div>
   </section>
 
@@ -299,6 +317,13 @@
         btn.classList.toggle('active', btn.dataset.mode === state.mode);
       });
 
+      const hMeta = document.getElementById('hanziRemoteMeta');
+      if (hMeta) {
+        hMeta.textContent = (state.hanzi && state.hanzi.char)
+          ? `当前：${state.hanzi.char} (${state.hanzi.pinyin || state.hanzi.hex || ''})`
+          : '等待万字识同步';
+      }
+
       if (state.weather) {
         document.getElementById('weatherInfo').textContent = `${state.weather.icon || ''} ${state.weather.city} ${state.weather.temp}°C ${state.weather.desc}`;
         if (!document.getElementById('cityInput').value) {
@@ -420,6 +445,39 @@
         showToast('已切换电视模式');
         loadState();
       });
+    });
+
+    async function sendHanzi(payload, msg) {
+      showToast(msg || '正在同步万字识每日一字...');
+      const res = await fetch('/api/hanzi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      showToast(data.ok ? `大屏已展示「${data.hanzi.char}」` : '同步失败，请确认万字识云端已升级');
+      loadState();
+    }
+
+    document.getElementById('hanziNextBtn').addEventListener('click', () => {
+      sendHanzi({ action: 'next', switch_mode: true }, '正在换一字...');
+    });
+    document.getElementById('hanziTodayBtn').addEventListener('click', () => {
+      sendHanzi({ action: 'today', switch_mode: true }, '正在加载今日推荐字...');
+    });
+    document.getElementById('hanziOpenModeBtn').addEventListener('click', async () => {
+      await fetch('/api/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'hanzi' })
+      });
+      showToast('已切到 7 每日一字');
+      loadState();
+    });
+    document.getElementById('hanziSendCharBtn').addEventListener('click', () => {
+      const ch = document.getElementById('hanziCustomInput').value.trim();
+      if (!ch) { showToast('请先输入一个汉字'); return; }
+      sendHanzi({ char: ch, switch_mode: true }, `正在投影「${ch}」上电视...`);
     });
 
     document.getElementById('uploadPhotoBtn').addEventListener('click', async () => {

@@ -347,6 +347,112 @@
       min-height: 0;
     }
 
+    /* Mode 7: OmniHan Daily Character (每日一字 · 七体演变) */
+    .hanzi-stage {
+      -webkit-flex: 1; flex: 1;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      min-height: 0;
+    }
+    .hanzi-top {
+      -webkit-flex: 1; flex: 1;
+      display: -webkit-flex; display: flex;
+      min-height: 0;
+      margin-bottom: 12px;
+    }
+    .hanzi-hero-box {
+      width: 240px;
+      margin-right: 16px;
+      background-color: #131822;
+      border: 2px solid rgba(229, 169, 59, 0.55);
+      border-radius: 16px;
+      position: relative;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      -webkit-align-items: center; align-items: center;
+      -webkit-justify-content: center; justify-content: center;
+      -webkit-flex-shrink: 0; flex-shrink: 0;
+      overflow: hidden;
+    }
+    .hanzi-hero-cross-h {
+      position: absolute; left: 16px; right: 16px; top: 50%; height: 1px;
+      background-color: rgba(229, 169, 59, 0.16);
+    }
+    .hanzi-hero-cross-v {
+      position: absolute; top: 16px; bottom: 16px; left: 50%; width: 1px;
+      background-color: rgba(229, 169, 59, 0.16);
+    }
+    .hanzi-hero-glyph {
+      position: relative; z-index: 1;
+      font-size: 132px; line-height: 1.05;
+      color: #f6eedf;
+      font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+      font-weight: 700;
+    }
+    .hanzi-hero-hex {
+      position: absolute; bottom: 8px; right: 10px;
+      font-size: 12px; font-family: monospace;
+      color: #e5a93b;
+      background-color: rgba(16, 20, 28, 0.85);
+      padding: 2px 7px; border-radius: 6px;
+    }
+    .hanzi-info-panel {
+      -webkit-flex: 1; flex: 1;
+      min-width: 0;
+      display: -webkit-flex; display: flex;
+      -webkit-flex-direction: column; flex-direction: column;
+      -webkit-justify-content: space-between; justify-content: space-between;
+    }
+    .hanzi-meta-row {
+      display: -webkit-flex; display: flex;
+      -webkit-align-items: baseline; align-items: baseline;
+      -webkit-flex-wrap: wrap; flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .hanzi-pinyin {
+      font-size: 32px; font-weight: 700; color: #e5a93b;
+      margin-right: 16px;
+    }
+    .hanzi-tag {
+      font-size: 14px; color: #cbd5e1;
+      background-color: #1c2330;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      padding: 3px 10px; border-radius: 999px;
+      margin-right: 8px; margin-bottom: 4px;
+    }
+    .hanzi-note {
+      font-size: 18px; line-height: 1.6;
+      color: #f3ead8;
+      background-color: rgba(229, 169, 59, 0.10);
+      border-left: 3px solid #e5a93b;
+      border-radius: 0 10px 10px 0;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+    }
+    .hanzi-expl {
+      font-size: 15px; line-height: 1.65;
+      color: #a8b3c7;
+      overflow: hidden;
+    }
+    .hanzi-strip-wrap {
+      -webkit-flex-shrink: 0; flex-shrink: 0;
+      background-color: #10141c;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .hanzi-strip-img {
+      max-width: 100%;
+      max-height: 185px;
+      display: block;
+      margin: 0 auto;
+      border-radius: 8px;
+    }
+    .hanzi-strip-tip {
+      font-size: 14px; color: #98a2b3; padding: 30px 0;
+    }
+
     /* Mode visibility rules */
     .stage.mode-news .left-col { width: 100%; margin-right: 0; }
     .stage.mode-news .right-col { display: none; }
@@ -378,7 +484,7 @@
       .topbar { padding-bottom: 6px; }
       .brand-title { font-size: 15px; margin-right: 6px; }
       .brand-sub { display: none; }
-      .mode-tab { font-size: 11px; padding: 4px 8px; }
+      .mode-tab { font-size: 11px; padding: 4px 7px; }
       .clock-date { font-size: 11px; margin-right: 8px; }
       .clock-time { font-size: 17px; }
       .ticker-bar { padding: 5px 10px; margin: 7px 0 8px; }
@@ -425,6 +531,16 @@
       .focus-digits { font-size: 58px; }
       .focus-bar { margin: 14px 0 8px; }
       .focus-sub { font-size: 11px; }
+      .hanzi-top { margin-bottom: 8px; }
+      .hanzi-hero-box { width: 152px; margin-right: 10px; border-radius: 12px; }
+      .hanzi-hero-glyph { font-size: 82px; }
+      .hanzi-hero-hex { font-size: 10px; padding: 1px 5px; }
+      .hanzi-pinyin { font-size: 21px; margin-right: 10px; }
+      .hanzi-tag { font-size: 11px; padding: 2px 7px; }
+      .hanzi-note { font-size: 12.5px; line-height: 1.45; padding: 7px 10px; margin-bottom: 6px; }
+      .hanzi-expl { font-size: 11px; line-height: 1.45; }
+      .hanzi-strip-wrap { padding: 5px 6px; border-radius: 10px; }
+      .hanzi-strip-img { max-height: 136px; }
       .footer { font-size: 10.5px; padding-top: 6px; margin-top: 6px; }
     }
   </style>
@@ -444,6 +560,7 @@
         <button class="mode-tab" data-mode="frame">4 相框</button>
         <button class="mode-tab" data-mode="video">5 视频</button>
         <button class="mode-tab" data-mode="focus">6 专注</button>
+        <button class="mode-tab" data-mode="hanzi">7 每日一字</button>
       </div>
 
       <div class="clock-group">
@@ -591,11 +708,50 @@
       </div>
     </div>
 
+    <!-- Mode 7: OmniHan Daily Character (万字识 · 每日一字七体演变) -->
+    <div class="hanzi-stage hidden" id="hanziStage">
+      <div class="hanzi-top">
+        <div class="hanzi-hero-box">
+          <div class="hanzi-hero-cross-h"></div>
+          <div class="hanzi-hero-cross-v"></div>
+          <div class="hanzi-hero-glyph" id="hanziGlyph">明</div>
+          <div class="hanzi-hero-hex" id="hanziHex">U+660E</div>
+        </div>
+        <div class="panel hanzi-info-panel">
+          <div>
+            <div class="panel-header">
+              <div>
+                <span class="panel-label">OMNIHAN · 每日一字</span>
+                <span class="panel-title" id="hanziTitle">汉字七体演变赏析</span>
+              </div>
+              <div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;">
+                <button class="subtab" id="hanziPrevBtn" style="margin:0 5px 0 0;">← 上一字</button>
+                <button class="subtab active" id="hanziNextTvBtn" style="margin:0 8px 0 0;">换一字 →</button>
+                <span class="panel-meta" id="hanziDate">--</span>
+              </div>
+            </div>
+            <div class="hanzi-meta-row">
+              <span class="hanzi-pinyin" id="hanziPinyin">--</span>
+              <span class="hanzi-tag" id="hanziRadical">--</span>
+              <span class="hanzi-tag" id="hanziStructure">--</span>
+              <span class="hanzi-tag hidden" id="hanziCantonese">--</span>
+            </div>
+            <div class="hanzi-note" id="hanziNote">正在从云端万字识同步今日汉字与七体书法图谱...</div>
+          </div>
+          <div class="hanzi-expl" id="hanziExpl"></div>
+        </div>
+      </div>
+      <div class="hanzi-strip-wrap">
+        <img class="hanzi-strip-img hidden" id="hanziStripImg" alt="汉字七体演变对照" />
+        <div class="hanzi-strip-tip" id="hanziStripTip">正在加载甲骨 · 金文 · 篆 · 隶 · 楷 · 行 · 草七体演变图...</div>
+      </div>
+    </div>
+
     <div class="footer">
       <div>
         <span class="dot" id="connDot"></span>
         <span id="connText">实时同步中 · 比例 100%</span>
-        <span style="margin-left: 10px;">遥控键：1~6 切模式 · ←/→ 切两份日报与视频 · ↑/↓ 切栏目</span>
+        <span style="margin-left: 10px;">遥控键：1~7 切模式 · ←/→ 切日报/换字 · ↑/↓ 切栏目</span>
       </div>
       <div>
         手机遥控：<span class="remote-hint" id="remoteUrl">http://192.168.0.115:8765/remote</span>
@@ -605,7 +761,7 @@
 
   <script>
     (function () {
-      var CLIENT_UI_VERSION = 6;
+      var CLIENT_UI_VERSION = 7;
       var currentState = null;
       var activeFeed = 'ai';
       var activeNewsTab = 'highlights';
@@ -718,6 +874,7 @@
         var frameStage = document.getElementById('frameStage');
         var videoStage = document.getElementById('videoStage');
         var focusStage = document.getElementById('focusStage');
+        var hanziStage = document.getElementById('hanziStage');
         var tickerBar = document.getElementById('tickerBar');
         var vid = document.getElementById('dailyVideo');
 
@@ -725,6 +882,7 @@
         frameStage.className = 'frame-stage hidden';
         videoStage.className = 'video-stage hidden';
         focusStage.className = 'focus-stage hidden';
+        if (hanziStage) hanziStage.className = 'hanzi-stage hidden';
         tickerBar.className = (mode === 'frame') ? 'ticker-bar hidden' : 'ticker-bar';
 
         if (mode !== 'video' && vid && !vid.paused) {
@@ -739,6 +897,8 @@
           videoStage.className = 'video-stage';
         } else if (mode === 'focus') {
           focusStage.className = 'focus-stage';
+        } else if (mode === 'hanzi' && hanziStage) {
+          hanziStage.className = 'hanzi-stage';
         }
       }
 
@@ -977,6 +1137,63 @@
         txt.textContent = ok ? ('实时同步中 · 比例 ' + pct + '%') : '重新连接中...';
       }
 
+      var currentHanziStripKey = '';
+
+      function renderHanzi(state) {
+        var h = state && state.hanzi ? state.hanzi : null;
+        if (!h || !h.char) return;
+        document.getElementById('hanziGlyph').textContent = h.char;
+        document.getElementById('hanziHex').textContent = h.hex || '';
+        document.getElementById('hanziDate').textContent = h.date || '';
+        document.getElementById('hanziPinyin').textContent = h.pinyin || '（生僻字）';
+
+        var radParts = [];
+        if (h.radical_char) radParts.push(h.radical_char + '部');
+        if (h.total_strokes) radParts.push('共 ' + h.total_strokes + ' 画');
+        document.getElementById('hanziRadical').textContent = radParts.join(' · ') || h.block || '';
+
+        var strEl = document.getElementById('hanziStructure');
+        if (h.structure) {
+          strEl.textContent = h.structure;
+          strEl.className = 'hanzi-tag';
+        } else {
+          strEl.className = 'hanzi-tag hidden';
+        }
+
+        var cantEl = document.getElementById('hanziCantonese');
+        if (h.cantonese) {
+          cantEl.textContent = '粤 ' + h.cantonese;
+          cantEl.className = 'hanzi-tag';
+        } else {
+          cantEl.className = 'hanzi-tag hidden';
+        }
+
+        var noteEl = document.getElementById('hanziNote');
+        if (h.cultural_note) {
+          noteEl.textContent = h.cultural_note;
+          noteEl.className = 'hanzi-note';
+        } else {
+          noteEl.className = 'hanzi-note hidden';
+        }
+
+        document.getElementById('hanziExpl').textContent = h.zh_brief || h.definition || '';
+
+        var imgEl = document.getElementById('hanziStripImg');
+        var tipEl = document.getElementById('hanziStripTip');
+        var stripKey = (h.char || '') + '@' + (h.strip_version || '');
+        if (h.strip_ready) {
+          if (currentHanziStripKey !== stripKey) {
+            currentHanziStripKey = stripKey;
+            imgEl.src = '/api/hanzi/strip.png?v=' + encodeURIComponent(h.strip_version || Date.now());
+          }
+          imgEl.className = 'hanzi-strip-img';
+          tipEl.className = 'hanzi-strip-tip hidden';
+        } else {
+          imgEl.className = 'hanzi-strip-img hidden';
+          tipEl.className = 'hanzi-strip-tip';
+        }
+      }
+
       function renderAll(state) {
         if (!state) return;
         if (state.server && state.server.ui_version && state.server.ui_version > CLIENT_UI_VERSION) {
@@ -995,6 +1212,7 @@
         renderMessages(state.messages, state.server);
         renderFramePhoto(state);
         renderVideo(state);
+        renderHanzi(state);
         if (state.server && state.server.remote_url) {
           document.getElementById('remoteUrl').textContent = state.server.remote_url;
         }
@@ -1032,6 +1250,7 @@
         if (currentState) {
           currentState.mode = mode;
           renderVideo(currentState);
+          renderHanzi(currentState);
         }
       }
 
@@ -1051,6 +1270,10 @@
         switchFeed(activeFeed === 'ai' ? 'musk_jensen' : 'ai');
       }
 
+      function stepHanzi(action) {
+        postJSON('/api/hanzi', { action: action, switch_mode: true });
+      }
+
       function stepSubtab(delta) {
         var tabs = getTabsForFeed(activeFeed);
         var idx = 0;
@@ -1067,6 +1290,11 @@
           btn.addEventListener('click', function () { switchMode(btn.getAttribute('data-mode')); });
         })(mBtns[i]);
       }
+
+      var hpBtn = document.getElementById('hanziPrevBtn');
+      if (hpBtn) hpBtn.addEventListener('click', function () { stepHanzi('prev'); });
+      var hnBtn = document.getElementById('hanziNextTvBtn');
+      if (hnBtn) hnBtn.addEventListener('click', function () { stepHanzi('next'); });
 
       var fBtns = document.querySelectorAll('[data-feed]');
       for (var fi = 0; fi < fBtns.length; fi++) {
@@ -1101,8 +1329,13 @@
         else if (key === '4' || code === 52) switchMode('frame');
         else if (key === '5' || code === 53) switchMode('video');
         else if (key === '6' || code === 54) switchMode('focus');
-        else if (key === 'ArrowRight' || code === 39 || key === 'ArrowLeft' || code === 37) {
-          toggleFeed();
+        else if (key === '7' || code === 55) switchMode('hanzi');
+        else if (key === 'ArrowRight' || code === 39) {
+          if (currentState && currentState.mode === 'hanzi') stepHanzi('next');
+          else toggleFeed();
+        } else if (key === 'ArrowLeft' || code === 37) {
+          if (currentState && currentState.mode === 'hanzi') stepHanzi('prev');
+          else toggleFeed();
         } else if (key === 'ArrowDown' || code === 40) {
           stepSubtab(1);
         } else if (key === 'ArrowUp' || code === 38) {

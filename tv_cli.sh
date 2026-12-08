@@ -40,6 +40,19 @@ case "$CMD" in
       -d "{\"mode\":\"${MODE}\"}" >/dev/null
     echo "已切换电视大屏模式 -> ${MODE}"
     ;;
+  hanzi)
+    ARG="${1:-today}"
+    if [ "$ARG" = "next" ] || [ "$ARG" = "prev" ] || [ "$ARG" = "today" ]; then
+      curl --noproxy '*' -sS -X POST "${SERVER_URL}/api/hanzi" \
+        -H "Content-Type: application/json" \
+        -d "{\"action\":\"${ARG}\",\"switch_mode\":true}"
+    else
+      curl --noproxy '*' -sS -X POST "${SERVER_URL}/api/hanzi" \
+        -H "Content-Type: application/json" \
+        -d "$(python3 -c 'import json,sys; print(json.dumps({"char": sys.argv[1], "switch_mode": True}))' "$ARG")"
+    fi
+    echo ""
+    ;;
   open)
     TV_IP="${1:-${TV_IP:-192.168.0.114}}"
     MAC_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || python3 -c 'import socket; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.connect(("8.8.8.8",80)); print(s.getsockname()[0]); s.close()')"
@@ -55,7 +68,8 @@ case "$CMD" in
 用法：
   ./tv_cli.sh push "<消息内容>" [发送者]
   ./tv_cli.sh task <任务ID> "<标题>" <进度0-100> "<说明>"
-  ./tv_cli.sh mode <overview|news|chat>
+  ./tv_cli.sh mode <overview|news|chat|frame|video|focus|hanzi>
+  ./tv_cli.sh hanzi [汉字|next|today]  # 投影万字识每日一字七体演变上电视
   ./tv_cli.sh open <小米电视局域网IP>   # 需电视开启 ADB 调试
 EOF
     ;;

@@ -289,3 +289,75 @@ def get_mac_health() -> dict[str, Any]:
         "disk_free_gb": disk_free_gb,
         "load_1m": load_1m,
     }
+
+
+def fetch_daily_hanzi(
+    cache_dir: Path,
+    omnihan_url: str,
+    access_code: str = "",
+    *,
+    char: str = "",
+    offset: int = 0,
+) -> dict[str, Any] | None:
+    """从云端万字识拉取「每日一字」详情并缓存高清七体演变 PNG，供小米电视局域网秒开。"""
+    base = omnihan_url.strip().rstrip("/")
+    if not base:
+        return None
+    params: dict[str, str] = {}
+    if char.strip():
+        params["char"] = char.strip()[0]
+    elif offset:
+        params["offset"] = str(int(offset))
+    qs = urllib.parse.urlencode(params)
+    daily_url = f"{base}/api/daily" + (f"?{qs}" if qs else "")
+    strip_params = dict(params)
+    strip_params["theme"] = "dark"
+    strip_url = f"{base}/api/daily/strip.png?{urllib.parse.urlencode(strip_params)}"
+
+    headers = {
+        "User-Agent": "AI-TV-Dashboard/1.0",
+        "Accept": "application/json",
+    }
+    if access_code.strip():
+        headers["X-Access-Code"] = access_code.strip()
+
+    try:
+        req = urllib.request.Request(daily_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        if not isinstance(data, dict) or not data.get("char"):
+            return None
+
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        strip_path = cache_dir / "strip.png"
+        tmp_path = cache_dir / "strip.png.tmp"
+        png_headers = {"User-Agent": "AI-TV-Dashboard/1.0"}
+        if access_code.strip():
+            png_headers["X-Access-Code"] = access_code.strip()
+        try:
+            req_png = urllib.request.Request(strip_url, headers=png_headers)
+            with urllib.request.urlopen(req_png, timeout=25) as resp_png, tmp_path.open("wb") as fp:
+                shutil.copyfileobj(resp_png, fp)
+            if tmp_path.stat().st_size > 2000:
+                tmp_path.replace(strip_path)
+                data["strip_ready"] = True
+                data["strip_version"] = str(int(datetime.now(TZ_CST).timestamp() * 1000))
+            else:
+                tmp_path.unlink(missing_ok=True)
+                data["strip_ready"] = strip_path.is_file()
+        except Exception as png_exc:
+            print(f"[hanzi] 缓存七体图失败: {png_exc}")
+            try:
+                if tmp_path.exists():
+                    tmp_path.unlink()
+            except OSError:
+                pass
+            data["strip_ready"] = strip_path.is_file()
+
+        data["offset"] = int(offset) if not char.strip() else 0
+        data["custom_char"] = char.strip()[0] if char.strip() else ""
+        data["updated_at"] = datetime.now(TZ_CST).strftime("%H:%M")
+        return data
+    except Exception as exc:
+        print(f"[hanzi] 拉取万字识每日一字失败: {exc}")
+        return None

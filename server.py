@@ -35,6 +35,7 @@ from typing import Any
 
 from widgets import (
     ensure_daily_video,
+    fetch_daily_hanzi,
     fetch_ics_events,
     fetch_quotes,
     fetch_weather,
@@ -45,26 +46,35 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 DATA_DIR = BASE_DIR / "data"
 VIDEO_CACHE_DIR = DATA_DIR / "videos"
+HANZI_CACHE_DIR = DATA_DIR / "hanzi"
 STATE_FILE = DATA_DIR / "state.json"
 ENV_FILE = Path.home() / ".ai-tv-dashboard.env"
+OMNIHAN_ENV_FILE = Path.home() / ".omnihan.env"
 
 
-def load_local_env() -> None:
-    """从 ~/.ai-tv-dashboard.env 自动加载本机密钥与配置（不覆盖已有环境变量）。"""
-    if not ENV_FILE.is_file():
+def _load_env_path(path: Path) -> None:
+    if not path.is_file():
         return
     try:
-        for raw in ENV_FILE.read_text(encoding="utf-8").splitlines():
+        for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.strip()
             if not line or line.startswith("#") or "=" not in line:
                 continue
+            if line.startswith("export "):
+                line = line[7:].strip()
             k, v = line.split("=", 1)
             k = k.strip()
             v = v.strip().strip('"').strip("'")
             if k and v and not os.environ.get(k):
                 os.environ[k] = v
     except OSError as exc:
-        print(f"[env] 读取 {ENV_FILE} 失败: {exc}")
+        print(f"[env] 读取 {path} 失败: {exc}")
+
+
+def load_local_env() -> None:
+    """从 ~/.ai-tv-dashboard.env 与 ~/.omnihan.env 自动加载本机密钥与配置（不覆盖已有环境变量）。"""
+    _load_env_path(ENV_FILE)
+    _load_env_path(OMNIHAN_ENV_FILE)
 
 
 load_local_env()
@@ -81,10 +91,12 @@ STOCK_SYMBOLS = [
 ]
 PHOTOS_DIR = Path(os.environ.get("PHOTOS_DIR", str(Path.home() / "Pictures" / "TV_Frame"))).expanduser()
 GCAL_ICS_URL = os.environ.get("GCAL_ICS_URL", "").strip()
+OMNIHAN_URL = os.environ.get("OMNIHAN_URL", "https://omnihan-958324863992.us-central1.run.app").strip()
+OMNIHAN_ACCESS_CODE = os.environ.get("OMNIHAN_ACCESS_CODE", "").strip()
 
-VALID_MODES = ("overview", "news", "chat", "frame", "video", "focus")
+VALID_MODES = ("overview", "news", "chat", "frame", "video", "focus", "hanzi")
 PHOTO_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-UI_VERSION = 6
+UI_VERSION = 7
 TZ_CST = timezone(timedelta(hours=8))
 
 
@@ -764,6 +776,15 @@ class DashboardStore:
             self._save()
         self.broadcast()
 
+    def set_hanzi(self, hanzi_data: dict[str, Any] | None) -> dict[str, Any] | None:
+        if not hanzi_data:
+            return None
+        with self._lock:
+            self.state["hanzi"] = hanzi_data
+            self._save()
+        self.broadcast()
+        return hanzi_data
+
     def update_news(self, news_data: dict[str, Any]) -> None:
         with self._lock:
             self.state["news"] = news_data
@@ -1011,12 +1032,31 @@ def refresh_news_worker() -> None:
         time.sleep(NEWS_REFRESH_SECONDS)
 
 
+def refresh_hanzi_once(char: str = "", offset: int | None = None) -> dict[str, Any] | None:
+    cur = STORE.state.get("hanzi") or {}
+    use_offset = int(cur.get("offset") or 0) if offset is None else int(offset)
+    data = fetch_daily_hanzi(
+        HANZI_CACHE_DIR,
+        OMNIHAN_URL,
+        OMNIHAN_ACCESS_CODE,
+        char=char,
+        offset=use_offset,
+    )
+    if data:
+        STORE.set_hanzi(data)
+    return data
+
+
 def refresh_widgets_once() -> None:
     city = str(STORE.state.get("weather_city") or DEFAULT_CITY)
     weather = fetch_weather(city)
     quotes = fetch_quotes(STOCK_SYMBOLS)
     gcal = fetch_ics_events(GCAL_ICS_URL) if GCAL_ICS_URL else []
     STORE.update_widgets(weather, quotes, gcal)
+    cur_h = STORE.state.get("hanzi") or {}
+    today_str = datetime.now(TZ_CST).strftime("%Y-%m-%d")
+    if not cur_h.get("char") or (not cur_h.get("custom_char") and cur_h.get("date") != today_str):
+        refresh_hanzi_once(char="", offset=0)
 
 
 def refresh_widgets_worker() -> None:
@@ -1131,6 +1171,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if path == "/api/photos":
             self._send_json({"photos": list_frame_photos(), "dir": str(PHOTOS_DIR)})
             return
+        if path == "/api/hanzi/strip.png":
+            strip_path = HANZI_CACHE_DIR / "strip.png"
+            if strip_path.is_file():
+                self._send_file(strip_path, content_type="image/png", cache=False)
+                return
+            self.send_error(HTTPStatus.NOT_FOUND, "Hanzi strip not cached yet")
+            return
         if path.startswith("/photos/"):
             name = Path(urllib.parse.unquote(path.removeprefix("/photos/"))).name
             target = PHOTOS_DIR / name
@@ -1189,7 +1236,27 @@ class DashboardHandler(BaseHTTPRequestHandler):
             mode = str(body.get("mode", "overview"))
             if mode == "video":
                 prepare_latest_video_async()
+            elif mode == "hanzi" and not (STORE.state.get("hanzi") or {}).get("char"):
+                threading.Thread(target=refresh_hanzi_once, daemon=True).start()
             self._send_json(STORE.set_mode(mode))
+            return
+
+        if path == "/api/hanzi":
+            action = str(body.get("action") or "").strip().lower()
+            custom_char = str(body.get("char") or "").strip()
+            cur_h = STORE.state.get("hanzi") or {}
+            cur_off = int(cur_h.get("offset") or 0)
+            if custom_char:
+                data = refresh_hanzi_once(char=custom_char, offset=0)
+            elif action == "next":
+                data = refresh_hanzi_once(char="", offset=cur_off + 1)
+            elif action == "prev":
+                data = refresh_hanzi_once(char="", offset=cur_off - 1)
+            else:
+                data = refresh_hanzi_once(char="", offset=0)
+            if body.get("switch_mode"):
+                STORE.set_mode("hanzi")
+            self._send_json({"ok": bool(data), "hanzi": data})
             return
 
         if path == "/api/feed":
